@@ -46,14 +46,16 @@ export function LibraryLayout() {
           <NavLink to="/settings"><Settings />{t.settingsPage.title}</NavLink>
         </nav>
         <div className="tools">
+          <Link className="guide-action" to="/onboarding" title={t.home.guide} aria-label={t.home.guide}>
+            <CircleHelp /><span>{t.home.guide}</span>
+          </Link>
           {install && (
-            <button title={t.home.install} aria-label={t.home.install}
+            <button className="install-action" title={t.home.install} aria-label={t.home.install}
               onClick={() => { void install.prompt(); setInstall(null) }}>
-              <Download />
+              <Download /><span>{t.home.install}</span>
             </button>
           )}
-          <Link to="/onboarding" title={t.home.guide} aria-label={t.home.guide}><CircleHelp /></Link>
-          <button title={t.settingsPage.theme} aria-label={t.settingsPage.theme}
+          <button className="theme-action" title={t.settingsPage.theme} aria-label={t.settingsPage.theme}
             onClick={() => setMode(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}>
             <Sun className="hidden dark:block" /><Moon className="dark:hidden" />
           </button>
