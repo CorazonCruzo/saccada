@@ -55,9 +55,37 @@ describe('paintFlame', () => {
     }
   })
 
-  it('leaves room for the tip to move as the flame dims and flares, with a fixed base', () => {
+  it('moves the inner shadow across the flame without abrupt changes in total light', () => {
+    const frame = makeFrame()
+    const { data, width, height } = frame
+    const contrasts: number[] = []
+    let previous = 0
+    for (let i = 0; i < 96; i++) {
+      paintFlame(frame, i / 30)
+      let total = 0
+      let balance = 0
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const j = 4 * (y * width + x)
+          const value = data[j + 1] * data[j + 3] / 255
+          total += value
+          if (y === height - 44 && Math.abs(x + .5 - width / 2) < 18) {
+            balance += x < width / 2 ? value : -value
+          }
+        }
+      }
+      contrasts.push(balance / 18)
+      if (previous) expect(Math.abs(total / previous - 1)).toBeLessThan(.05)
+      previous = total
+    }
+    expect(Math.min(...contrasts)).toBeLessThan(-20)
+    expect(Math.max(...contrasts)).toBeGreaterThan(20)
+  })
+
+  it('varies the taper and height without clipping the tip or moving the base', () => {
     const frame = makeFrame()
     const heights: number[] = []
+    const tipWidths: number[] = []
     for (let i = 0; i < 40; i++) {
       paintFlame(frame, i / 4)
       let top = frame.height
@@ -71,12 +99,33 @@ describe('paintFlame', () => {
       heights.push(bottom - top)
       expect(top).toBeGreaterThan(0)
       expect(bottom).toBeGreaterThanOrEqual(frame.height - 2)
+      // Measure at a constant fraction of the visible height so that
+      // stretching or swaying a fixed silhouette cannot pass on its own.
+      const row = top + Math.round((bottom - top) * .1)
+      let width = 0
+      for (let x = 0; x < frame.width; x++) {
+        if (frame.data[4 * (row * frame.width + x) + 3] >= 128) width++
+      }
+      tipWidths.push(width)
     }
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(12)
+    expect(Math.max(...tipWidths)).toBeGreaterThan(2 * Math.min(...tipWidths))
   })
 })
 
 describe('flameVisibility', () => {
+  it('lets the tip recede before the foot and leaves no residual pixels', () => {
+    const frame = makeFrame()
+    const alpha = (row: number) => frame.data[4 * (row * frame.width + frame.width / 2) + 3]
+    paintFlame(frame, 2.3, 1)
+    expect(alpha(130)).toBeGreaterThan(0)
+    paintFlame(frame, 2.3, .35)
+    expect(alpha(130)).toBe(0)
+    expect(alpha(frame.height - 16)).toBeGreaterThan(80)
+    paintFlame(frame, 2.3, 0)
+    expect(frame.data.some(Boolean)).toBe(false)
+  })
+
   it('fades out at the closing bell and rises gradually at the opening bell', () => {
     for (const closed of [true, false]) {
       expect(flameVisibility(0, closed)).toBe(closed ? 1 : 0)
