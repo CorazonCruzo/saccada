@@ -9,6 +9,14 @@ export const pt: Translation = {
   },
 
   home: {
+    practices: 'Práticas',
+    quickStart: 'Início rápido',
+    library: 'Biblioteca',
+    favorites: 'Favoritos',
+    noFavorites: 'Toque no coração de uma prática para salvá-la aqui.',
+    guide: 'Como funciona',
+    install: 'Instalar aplicativo',
+    preview: 'Prévia',
     aboutLink: 'Sobre o Saccada',
   },
 

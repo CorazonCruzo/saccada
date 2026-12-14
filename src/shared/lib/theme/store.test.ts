@@ -53,15 +53,15 @@ describe('applyTheme', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  it('sets meta theme-color to dark indigo for dark theme', () => {
+  it('sets meta theme-color to indigo for dark theme', () => {
     applyTheme('dark')
     const meta = document.querySelector('meta[name="theme-color"]')
     expect(meta?.getAttribute('content')).toBe('#0e0a1a')
   })
 
-  it('sets meta theme-color to warm cream for light theme', () => {
+  it('sets meta theme-color to parchment for light theme', () => {
     applyTheme('light')
     const meta = document.querySelector('meta[name="theme-color"]')
-    expect(meta?.getAttribute('content')).toBe('#f5f3f8')
+    expect(meta?.getAttribute('content')).toBe('#f7f3ee')
   })
 })

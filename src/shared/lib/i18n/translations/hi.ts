@@ -9,6 +9,14 @@ export const hi: Translation = {
   },
 
   home: {
+    practices: 'अभ्यास',
+    quickStart: 'त्वरित शुरुआत',
+    library: 'अभ्यास संग्रह',
+    favorites: 'पसंदीदा',
+    noFavorites: 'अभ्यास को यहाँ सहेजने के लिए दिल पर टैप करें।',
+    guide: 'कैसे काम करता है',
+    install: 'ऐप इंस्टॉल करें',
+    preview: 'पूर्वावलोकन',
     aboutLink: 'Saccada के बारे में',
   },
 

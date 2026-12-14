@@ -1,112 +1,40 @@
 import { useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { Play, SlidersHorizontal, ScanEye } from 'lucide-react'
+import { GazePath } from './GazePath'
 import { useSessionStore } from '@/entities/session'
-import { useAudio } from '@/features/audio'
-import { shouldCalibrate } from '@/features/calibration'
-import { useEyeTracking } from '@/features/eye-tracking'
 import { PatternPicker } from '@/widgets/pattern-picker'
-import { SessionPlayer } from '@/widgets/session-player'
+import { useStartSession } from '@/pages/pre-session/useStartSession'
 import { PreSessionDialog } from '@/pages/pre-session/PreSessionPage'
 import { useTranslation } from '@/shared/lib/i18n'
-import { SensitivityNotice } from '@/shared/ui/sensitivity-notice'
-import { EyeTrackingNotice } from '@/shared/ui/eye-tracking-notice'
+import { practiceDuration } from '@/shared/lib/format'
 
 export default function HomePage() {
-  const navigate = useNavigate()
-  const { selectedPattern, selectPattern, speed, visualScale, backgroundPattern, backgroundRotation, soundEnabled, eyeTrackingEnabled, calibratedAt } = useSessionStore()
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const { t } = useTranslation()
-  const audioEngine = useAudio()
-  const { getTracker } = useEyeTracking()
-
-  // Check onboarding
-  if (!localStorage.getItem('saccada-onboarded')) {
-    return <Navigate to="/onboarding" replace />
-  }
-
-  function handleSelectPattern(p: typeof selectedPattern) {
-    selectPattern(p)
-    setSettingsOpen(true)
-  }
-
-  async function handleQuickStart() {
-    if (soundEnabled) {
-      audioEngine.init()
-    }
-    if (await shouldCalibrate(eyeTrackingEnabled, calibratedAt, getTracker().isReady())) {
-      useSessionStore.getState().setSessionState('calibrating')
-      navigate('/calibration')
-    } else {
-      useSessionStore.getState().setSessionState('countdown')
-      navigate('/session')
-    }
-  }
+  const { selectedPattern, selectPattern, sessionDuration, sensitivityDismissed } = useSessionStore()
+  const [dialog, setDialog] = useState<'start' | 'settings' | 'preview' | null>(null)
+  const { t, tp, locale } = useTranslation()
+  const startSession = useStartSession()
+  const pattern = tp(selectedPattern.id)
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg-deep px-4 py-8 sm:px-6">
-      {/* Header */}
-      <div className="text-center">
-        <p className="font-devanagari text-lg text-gold">
-          {'\u0926\u0943\u0937\u094D\u091F\u093F \u092D\u0947\u0926'}
-        </p>
-        <h1 className="mt-1 font-heading text-4xl font-bold tracking-tight text-text-bright">
-          Saccada
-        </h1>
-      </div>
-
-      {/* Pattern picker */}
-      <div className="mx-auto mt-6 w-full max-w-[1120px]">
-        <PatternPicker
-          selectedPattern={selectedPattern}
-          onSelect={handleSelectPattern}
-        />
-      </div>
-
-      {/* Canvas preview — tap to start session */}
-      <button
-        onClick={handleQuickStart}
-        className="mx-auto mt-6 h-56 w-full max-w-2xl cursor-pointer overflow-hidden rounded-xl border border-border-ornament bg-bg-canvas transition-shadow hover:shadow-[0_0_24px_var(--saccada-turmeric)]/15"
-      >
-        <SessionPlayer
-          pattern={selectedPattern}
-          isPlaying={true}
-          speed={speed}
-          visualScale={visualScale}
-          backgroundPattern={backgroundPattern}
-          backgroundRotation={backgroundRotation}
-        />
-      </button>
-
-      {/* Footer links */}
-      <div className="mx-auto mt-12 flex items-center gap-6">
-        <button
-          onClick={() => navigate('/about')}
-          className="cursor-pointer font-body text-xs font-light text-text-dim transition-colors hover:text-text-muted"
-        >
-          {t.home.aboutLink}
+    <main>
+      <PatternPicker onSelect={(p) => { selectPattern(p); setDialog('settings') }} />
+      <section className="quick-practice" aria-label={t.home.quickStart}>
+        <button className="hero-preview" aria-label={t.home.preview + ' · ' + t.trajectory[selectedPattern.trajectory]}
+          onClick={() => setDialog('preview')}>
+          <GazePath paused={dialog !== null} />
+          <span><ScanEye size={16} />{t.home.preview}</span>
         </button>
-        <button
-          onClick={() => navigate('/history')}
-          className="cursor-pointer font-body text-xs font-light text-text-dim transition-colors hover:text-text-muted"
-        >
-          {t.history.title}
-        </button>
-        <button
-          onClick={() => navigate('/settings')}
-          className="cursor-pointer font-body text-xs font-light text-text-dim transition-colors hover:text-text-muted"
-        >
-          {t.settingsPage.title}
-        </button>
-      </div>
-
-      {/* Pre-session dialog */}
-      <PreSessionDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-
-      {/* Bottom-right notices */}
-      <div className="fixed right-4 bottom-6 z-[150] flex flex-col items-end gap-3 sm:right-6">
-        <EyeTrackingNotice />
-        <SensitivityNotice />
-      </div>
-    </div>
+        <div className="quick-controls">
+          <button className="tune" aria-label={t.sessionSettings.title} title={t.sessionSettings.title}
+            onClick={() => setDialog('settings')}><SlidersHorizontal size={18} /></button>
+          <div className="quick-name">{pattern.name} <span>· {practiceDuration(sessionDuration, locale)}</span></div>
+          <button className="start" onClick={() => sensitivityDismissed ? startSession() : setDialog('start')}>
+            <Play size={15} fill="currentColor" />{t.sessionSettings.beginSession}
+          </button>
+        </div>
+      </section>
+      {dialog && <PreSessionDialog initialStep={dialog}
+        onOpenChange={open => { if (!open) setDialog(null) }} />}
+    </main>
   )
 }

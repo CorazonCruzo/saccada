@@ -13,6 +13,7 @@ export default function SettingsPage() {
   const { locale, setLocale } = useLocaleStore()
   const { mode, setMode } = useThemeStore()
 
+  const languages = new Intl.DisplayNames([locale], { type: 'language' })
   const themeLabels: Record<ThemeMode, string> = {
     light: t.settingsPage.themeLight,
     dark: t.settingsPage.themeDark,
@@ -20,10 +21,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg-deep px-4 py-8 sm:px-6">
+    <div className="library-page">
       <div className="mx-auto w-full max-w-lg">
         <div className="flex items-center justify-between">
-          <h1 className="font-heading text-2xl font-bold text-text-bright">
+          <h1 className="font-display text-4xl text-text-bright">
             {t.settingsPage.title}
           </h1>
           <button
@@ -40,10 +41,12 @@ export default function SettingsPage() {
             <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
               {t.settingsPage.theme}
             </h2>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {themeModes.map((m) => (
                 <Button
                   key={m}
+                  aria-pressed={mode === m}
+                  className="h-11 rounded-full px-4"
                   variant={mode === m ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => setMode(m)}
@@ -65,10 +68,11 @@ export default function SettingsPage() {
                   key={loc}
                   variant={locale === loc ? 'default' : 'ghost'}
                   size="sm"
-                  className="font-body font-normal"
+                  aria-pressed={locale === loc}
+                  className="h-11 rounded-full px-4 font-body font-normal"
                   onClick={() => setLocale(loc)}
                 >
-                  {localeNames[loc]}
+                  {['ja', 'zh'].includes(loc) ? languages.of(loc) : localeNames[loc]}
                 </Button>
               ))}
             </div>

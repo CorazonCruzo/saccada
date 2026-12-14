@@ -15,3 +15,13 @@ export function formatDurationLabel(ms: number): string {
   if (seconds === 0) return `${minutes}m`
   return `${minutes}m ${seconds}s`
 }
+
+/** Locale-aware short durations, including stopwatch mode. */
+export function practiceDuration(ms: number, locale: string): string {
+  if (ms === 0) return '∞'
+  const format = (unit: 'minute' | 'second', n: number) =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(n)
+  const minutes = Math.floor(ms / 60_000)
+  const seconds = Math.floor(ms / 1000) % 60
+  return [minutes && format('minute', minutes), seconds && format('second', seconds)].filter(Boolean).join(' ')
+}

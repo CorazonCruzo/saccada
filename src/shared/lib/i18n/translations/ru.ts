@@ -9,6 +9,14 @@ export const ru: Translation = {
   },
 
   home: {
+    practices: 'Практики',
+    quickStart: 'Быстрый старт',
+    library: 'Библиотека практик',
+    favorites: 'Избранное',
+    noFavorites: 'Нажмите на сердечко у практики, чтобы сохранить её здесь.',
+    guide: 'Как это работает',
+    install: 'Установить приложение',
+    preview: 'Предпросмотр',
     aboutLink: 'О Saccada',
   },
 

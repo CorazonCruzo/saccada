@@ -3,7 +3,7 @@ import type { PatternConfig, Phase, BackgroundPatternId, BackgroundRotation } fr
 import { getTrajectoryPosition, toCanvasCoords, type Point } from '@/shared/lib/math'
 import { binduColors } from '@/shared/config/palette'
 import { drawBindu } from './drawBindu'
-import { drawFlame } from './drawFlame'
+import { drawFlame, fitFlameScale, flameVisibility } from './drawFlame'
 import { drawTrail } from './drawTrail'
 import { drawBackground } from './backgrounds'
 import { readMandalaColors } from './mandalaColors'
@@ -139,11 +139,13 @@ export function useAnimationLoop(
     const rt = state.realTime
     const prevPhaseIndex = state.currentPhaseIndex
     let phaseTimeAccum = 0
+    let phaseElapsed = 0
     let activePhase: Phase = pat.phases[0]
 
     for (let i = 0; i < pat.phases.length; i++) {
       const phaseDur = pat.phases[i].duration
       if (rt < phaseTimeAccum + phaseDur) {
+        phaseElapsed = rt - phaseTimeAccum
         activePhase = pat.phases[i]
         state.currentPhaseIndex = i
         break
@@ -158,6 +160,7 @@ export function useAnimationLoop(
         for (let j = 0; j < pat.phases.length; j++) {
           const pd = pat.phases[j].duration
           if (loopedRt < acc2 + pd) {
+            phaseElapsed = loopedRt - acc2
             activePhase = pat.phases[j]
             state.currentPhaseIndex = j
             break
@@ -275,9 +278,11 @@ export function useAnimationLoop(
     }
 
     if (pat.visual === 'flame') {
-      if (!isEyesClosed || keepVisual) {
-        drawFlame(ctx, dotPos.x, dotPos.y, now / 1000 * 0.06 * 60, dotScale)
-      }
+      // Silent previews keep burning. Only fade at the bell, including on repeat.
+      const visibility = keepVisual || rt < pat.phases[0].duration
+        ? 1
+        : flameVisibility(phaseElapsed, isEyesClosed)
+      drawFlame(ctx, dotPos.x, dotPos.y, rt / 1000, fitFlameScale(dotScale, dotPos.y), visibility)
     } else {
       const pulsePhase = now / 1000 * 1.8
       drawBindu(ctx, dotPos.x, dotPos.y, color, pulsePhase, 16 * dotScale, dimFactor)

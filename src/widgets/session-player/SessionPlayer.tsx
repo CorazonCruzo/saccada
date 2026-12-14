@@ -38,23 +38,27 @@ export function SessionPlayer({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const edgeDetectorRef = useRef(createEdgeDetector())
-  const onDotMoveRef = useRef(onDotMove)
-  onDotMoveRef.current = onDotMove
 
-  const handleResize = useCallback(() => {
+  useEffect(() => {
     const canvas = canvasRef.current
     const container = containerRef.current
     if (!canvas || !container) return
 
-    const rect = container.getBoundingClientRect()
-    setupCanvas(canvas, rect.width, rect.height)
-  }, [])
-
-  useEffect(() => {
+    // The opening dialog scales from 95%. Measure layout before transforms.
+    const handleResize = () => setupCanvas(canvas, container.clientWidth, container.clientHeight)
     handleResize()
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setupCanvas(canvas, width, height)
+    })
+    observer.observe(container)
+    // Pixel density can change even when the CSS dimensions stay the same.
     window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [handleResize])
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [])
 
   // Per-frame callback: audio pan/pitch sync + haptic edge detection + dot position forwarding
   const onFrame = useCallback((info: FrameInfo) => {
@@ -65,8 +69,8 @@ export function SessionPlayer({
     if (hapticEnabled) {
       edgeDetectorRef.current(info.dotXNormalized)
     }
-    onDotMoveRef.current?.(info.dotX, info.dotY, info.canvasW, info.canvasH, info.phaseIndex, info.phaseType)
-  }, [audioEngine, soundEnabled, hapticEnabled])
+    onDotMove?.(info.dotX, info.dotY, info.canvasW, info.canvasH, info.phaseIndex, info.phaseType)
+  }, [audioEngine, soundEnabled, hapticEnabled, onDotMove])
 
   // Trataka without sound: keep flame visible during eyes-closed (no audio bell to signal)
   const keepVisualDuringEyesClosed = pattern.visual === 'flame' && !soundEnabled

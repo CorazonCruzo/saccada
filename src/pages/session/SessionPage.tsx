@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { Pause, Info, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useSessionStore } from '@/entities/session'
 import { SessionPlayer } from '@/widgets/session-player'
@@ -20,6 +21,14 @@ type SessionPhase = 'countdown' | 'active' | 'paused' | 'cooldown'
 
 /** Sessions shorter than this are discarded (not saved) */
 export const MIN_SESSION_DURATION_MS = 1000
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) {
+    void document.exitFullscreen()
+  } else {
+    void document.documentElement.requestFullscreen?.()
+  }
+}
 
 export default function SessionPage() {
   const {
@@ -43,6 +52,8 @@ export default function SessionPage() {
   const eyeTrackingEnabled = useSessionStore((s) => s.eyeTrackingEnabled)
   const { t, tp, showDevanagari } = useTranslation()
 
+  const patternTrans = tp(selectedPattern.id)
+
   // Local session lifecycle
   const [phase, setPhase] = useState<SessionPhase>('countdown')
   const [countdown, setCountdown] = useState(3)
@@ -58,7 +69,7 @@ export default function SessionPage() {
   const hudTimerRef = useRef(0)
   const audioStartedRef = useRef(false)
   const phaseRef = useRef(phase)
-  phaseRef.current = phase
+  useEffect(() => { phaseRef.current = phase }, [phase])
   const lastPhaseIndexRef = useRef(-1)
   const phaseTransitionStateRef = useRef({ lastPhaseType: null as 'movement' | 'fixation' | 'eyes-closed' | null })
 
@@ -112,14 +123,27 @@ export default function SessionPage() {
     if (phase !== 'countdown') return
     setSessionState('countdown')
 
-    if (countdown <= 0) {
-      setPhase('active')
-      return
-    }
-
-    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000)
+    const timer = setTimeout(() => {
+      if (countdown <= 1) setPhase('active')
+      else setCountdown(c => c - 1)
+    }, 1000)
     return () => clearTimeout(timer)
   }, [phase, countdown, setSessionState])
+
+  // An interrupted session stays paused until the user explicitly resumes it.
+  useEffect(() => {
+    if (phase !== 'active') return
+    function onVisibilityChange() {
+      if (document.hidden) setPhase('paused')
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    onVisibilityChange()
+    const lock = navigator.wakeLock?.request('screen').catch(() => null)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      void lock?.then(sentinel => sentinel?.release()).catch(() => {})
+    }
+  }, [phase])
 
   // -- Audio start when entering active --
   useEffect(() => {
@@ -210,7 +234,7 @@ export default function SessionPage() {
     }, 3000)
 
     return () => clearTimeout(timer)
-  }, [phase, audioEngine, sessionDuration, selectedPattern, setLastSession, setSessionState, navigate, eyeTrackingEnabled, sleepTracker])
+  }, [phase, audioEngine, sessionDuration, selectedPattern, patternTrans.name, setLastSession, setSessionState, navigate, eyeTrackingEnabled, sleepTracker])
 
   // -- HUD auto-hide --
   const resetHud = useCallback(() => {
@@ -220,16 +244,14 @@ export default function SessionPage() {
   }, [])
 
   useEffect(() => {
-    if (phase !== 'active') {
-      setHudVisible(true)
-      return
-    }
+    if (phase !== 'active') return
 
-    resetHud()
+    const timer = window.setTimeout(resetHud, 0)
     window.addEventListener('mousemove', resetHud)
     window.addEventListener('touchstart', resetHud)
 
     return () => {
+      clearTimeout(timer)
       window.removeEventListener('mousemove', resetHud)
       window.removeEventListener('touchstart', resetHud)
       clearTimeout(hudTimerRef.current)
@@ -237,11 +259,9 @@ export default function SessionPage() {
   }, [phase, resetHud])
 
   // -- Guided mode instructions (synced with animation loop via onFrame callback) --
-  const patternTrans = tp(selectedPattern.id)
 
   useEffect(() => {
     if (!guidedMode || phase !== 'active') {
-      setCurrentInstruction(null)
       lastPhaseIndexRef.current = -1
     }
     if (phase !== 'active') {
@@ -294,7 +314,6 @@ export default function SessionPage() {
 
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // -- Cleanup on unmount --
@@ -321,14 +340,6 @@ export default function SessionPage() {
       accumulatedRef.current += performance.now() - activeStartRef.current
     }
     setPhase('cooldown')
-  }
-
-  function toggleFullscreen() {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen()
-    } else {
-      void document.documentElement.requestFullscreen()
-    }
   }
 
   // Track dot position for adaptive speed + sync guided instruction with animation phase
@@ -366,13 +377,14 @@ export default function SessionPage() {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg-canvas session-cursor session-cursor-hidden">
 
+        <ContextualHint id="hint_landscape_mobile" show={isMobile() && isPortrait()} position="bottom" />
         <div className="text-center">
           <p className="font-heading text-sm tracking-widest text-text-dim uppercase">
             {patternTrans.name}
           </p>
           <div
             key={countdown}
-            className="mt-4 animate-pulse font-heading text-8xl font-bold text-saffron"
+            className="mt-4 animate-pulse font-display text-8xl text-saffron"
           >
             {countdown}
           </div>
@@ -422,7 +434,7 @@ export default function SessionPage() {
       />
 
       {/* Guided instruction: always visible (independent of HUD) */}
-      {guidedMode && guideVisible && currentInstruction && (
+      {phase === 'active' && guidedMode && guideVisible && currentInstruction && (
         <div className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center px-8">
           <p className="max-w-lg rounded-lg bg-bg-canvas/70 px-6 py-3 text-center font-body text-base font-light leading-relaxed text-text-bright/90 backdrop-blur-sm sm:text-lg">
             {currentInstruction}
@@ -437,7 +449,7 @@ export default function SessionPage() {
         }`}
       >
         {/* Top: pattern name + timer */}
-        <div className="pointer-events-auto absolute inset-x-0 top-4 flex items-center justify-center gap-6">
+        <div className="pointer-events-auto absolute inset-x-0 top-4 flex items-center justify-center gap-3 px-3 text-center sm:gap-6">
           <span className="font-heading text-sm tracking-widest text-text-dim">
             {patternTrans.name.toUpperCase()}
           </span>
@@ -460,7 +472,7 @@ export default function SessionPage() {
         )}
 
         {/* Bottom controls */}
-        <div className="pointer-events-auto absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
+        <div className="pointer-events-auto absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 flex items-center justify-center gap-2 px-2 sm:gap-4">
           {/* Info button */}
           <Button
             variant="outline"
@@ -469,7 +481,7 @@ export default function SessionPage() {
             onClick={() => { handlePause(); setInfoOpen(true) }}
             aria-label="Pattern info"
           >
-            <span className="text-base font-semibold">i</span>
+            <Info className="size-5" />
           </Button>
 
           {/* Guide visibility toggle */}
@@ -477,7 +489,7 @@ export default function SessionPage() {
             <Button
               variant="outline"
               size="icon"
-              className={`h-10 w-10 rounded-full border-border-ornament bg-bg-surface/80 hover:text-text-bright ${
+              className={`h-11 w-11 rounded-full border-border-ornament bg-bg-surface/80 hover:text-text-bright ${
                 guideVisible ? 'text-turmeric' : 'text-text-dim'
               }`}
               onClick={() => setGuideVisible((v) => !v)}
@@ -492,7 +504,7 @@ export default function SessionPage() {
           {phase === 'paused' ? (
             <Button
               size="lg"
-              className="rounded-full px-8"
+              className="h-12 min-w-0 shrink rounded-full px-3 whitespace-normal sm:px-8"
               onClick={handleResume}
             >
               {t.session.resume}
@@ -505,7 +517,7 @@ export default function SessionPage() {
               onClick={handlePause}
               aria-label="Pause"
             >
-              <span className="text-lg">||</span>
+              <Pause className="size-5" />
             </Button>
           )}
 
@@ -513,11 +525,11 @@ export default function SessionPage() {
           <Button
             variant="outline"
             size="icon"
-            className="h-10 w-10 rounded-full border-border-ornament bg-bg-surface/80 text-text-muted hover:text-text-bright"
+            className="h-11 w-11 rounded-full border-border-ornament bg-bg-surface/80 text-text-muted hover:text-text-bright"
             onClick={handleStop}
             aria-label="Stop session"
           >
-            <span className="text-sm">{'\u2715'}</span>
+            <X className="size-5" />
           </Button>
         </div>
 
@@ -531,7 +543,7 @@ export default function SessionPage() {
 
       {/* Keyboard hints */}
       {hudVisible && (
-        <div className="pointer-events-none absolute bottom-6 right-4 hidden rounded-md bg-bg-surface/60 px-3 py-1.5 font-heading text-xs tracking-wide text-text-muted backdrop-blur-sm [@media(hover:hover)]:block">
+        <div className="pointer-events-none absolute bottom-24 right-4 hidden rounded-md bg-bg-surface/60 px-3 py-1.5 font-heading text-xs tracking-wide text-text-muted backdrop-blur-sm [@media(hover:hover)]:block">
           {t.session.keyHints}
         </div>
       )}
@@ -547,10 +559,8 @@ export default function SessionPage() {
       />
 
       {/* Hint: session controls (desktop, first session) */}
-      <ContextualHint id="hint_session_controls" show={phase === 'active' && isDesktop()} position="bottom" />
+      <ContextualHint id="hint_session_controls" show={phase === 'active' && isDesktop()} position="bottom" timeoutMs={4000} />
 
-      {/* Hint: landscape recommended (mobile portrait) */}
-      <ContextualHint id="hint_landscape_mobile" show={phase === 'active' && isMobile() && isPortrait()} position="center" />
     </div>
   )
 }

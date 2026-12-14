@@ -9,6 +9,14 @@ export const bn: Translation = {
   },
 
   home: {
+    practices: 'অনুশীলন',
+    quickStart: 'দ্রুত শুরু',
+    library: 'সংগ্রহ',
+    favorites: 'প্রিয়',
+    noFavorites: 'এখানে রাখতে অনুশীলনের হৃদয় চিহ্নে ট্যাপ করুন।',
+    guide: 'ব্যবহারবিধি',
+    install: 'অ্যাপ ইনস্টল করুন',
+    preview: 'প্রিভিউ',
     aboutLink: 'Saccada সম্পর্কে',
   },
 

@@ -36,6 +36,14 @@ export interface Translation {
     showMore: string
   }
   home: {
+    practices: string
+    quickStart: string
+    library: string
+    favorites: string
+    noFavorites: string
+    guide: string
+    install: string
+    preview: string
     aboutLink: string
   }
   onboarding: {

@@ -1,21 +1,22 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { ChevronDown, Play, SlidersHorizontal, Volume2, VolumeX, Info, Vibrate, Eye } from 'lucide-react'
+import { PatternInfoDialog } from '@/widgets/pattern-picker'
+import { SessionPlayer } from '@/widgets/session-player'
+import { SensitivityNotice } from '@/shared/ui/sensitivity-notice'
+import { useStartSession } from './useStartSession'
 import { useSessionStore } from '@/entities/session'
 import { type BackgroundRotation, type BackgroundPatternId, allBackgroundPatterns, rotatableBackgrounds } from '@/entities/pattern'
-import { useAudio } from '@/features/audio'
-import { shouldCalibrate } from '@/features/calibration'
 import { checkCameraPermission, requestCameraAccess } from '@/features/eye-tracking'
-import { useEyeTracking } from '@/features/eye-tracking'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
 import { Slider } from '@/shared/ui/slider'
-import { ContextualHint } from '@/shared/ui/contextual-hint'
 import { HeadphonesIcon } from '@/shared/ui/headphones-icon'
 import { EvidenceBadge } from '@/shared/ui/evidence-badge'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogDescription,
   DialogTitle,
 } from '@/shared/ui/dialog'
 import {
@@ -25,21 +26,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select'
-import { formatDurationLabel } from '@/shared/lib/format'
+import { practiceDuration } from '@/shared/lib/format'
+
+type Step = 'settings' | 'start' | 'preview'
 
 interface PreSessionDialogProps {
-  open: boolean
+  initialStep: Step
   onOpenChange: (open: boolean) => void
 }
 
-export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) {
-  const navigate = useNavigate()
+export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialogProps) {
+  const startSession = useStartSession()
+  const sheet = useRef<HTMLDivElement>(null)
   const {
     selectedPattern,
     sessionDuration, setSessionDuration,
     speed, setSpeed,
     volume, setVolume,
     soundEnabled, toggleSound,
+    hapticEnabled, toggleHaptic,
     guidedMode, toggleGuided,
     eyeTrackingEnabled, setEyeTracking,
     calibratedAt, setCalibratedAt,
@@ -48,35 +53,16 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
     backgroundRotation, setBackgroundRotation,
   } = useSessionStore()
 
-  const { t, tp, showDevanagari } = useTranslation()
+  const { t, tp, locale } = useTranslation()
   const patternT = tp(selectedPattern.id)
-  const audioEngine = useAudio()
-  const { getTracker } = useEyeTracking()
-
+  const [accepted, setAccepted] = useState(() => useSessionStore.getState().sensitivityDismissed)
+  const [step, setStep] = useState<Step>(accepted ? 'settings' : initialStep)
+  const showSettings = step === 'settings'
+  const [infoOpen, setInfoOpen] = useState(false)
+  const [preview, setPreview] = useState(accepted && initialStep === 'preview')
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [cameraStatus, setCameraStatus] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!open) {
-      setAdvancedOpen(false)
-    }
-  }, [open])
   const [cameraLoading, setCameraLoading] = useState(false)
-
-  async function handleStart() {
-    if (soundEnabled) {
-      audioEngine.init()
-    }
-    onOpenChange(false)
-
-    if (await shouldCalibrate(eyeTrackingEnabled, calibratedAt, getTracker().isReady())) {
-      useSessionStore.getState().setSessionState('calibrating')
-      navigate('/calibration')
-    } else {
-      useSessionStore.getState().setSessionState('countdown')
-      navigate('/session')
-    }
-  }
 
   async function handleToggleEyeTracking() {
     if (cameraLoading) return
@@ -100,61 +86,54 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
     }
   }
 
-  const recommendedMin = Math.round(selectedPattern.recommendedDuration / 60_000)
-
   return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="top-[5vh] translate-y-0 border-border-ornament bg-bg-mid sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-xl text-text-bright">
-              {patternT.name}
-            </DialogTitle>
-            {showDevanagari && selectedPattern.nameDevanagari && (
-              <p className="font-devanagari text-sm text-gold">{selectedPattern.nameDevanagari}</p>
-            )}
-          </DialogHeader>
-
-          <div className="space-y-5">
-            {/* Instruction */}
-            <div className="rounded-lg border border-border-ornament bg-bg-surface/50 p-4">
-              <h2 className="mb-2 font-heading text-xs tracking-widest text-turmeric uppercase">
-                {t.preSession.howTo}
-              </h2>
-              <p className="font-body text-sm leading-relaxed text-text-bright sm:text-base">
-                {patternT.instruction}
-              </p>
-            </div>
-
-            {/* Effects */}
-            <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
-                  {t.preSession.effects}
-                </h2>
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent ref={sheet} key={step} className="session-sheet">
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle className="font-heading text-3xl font-bold">
+            {patternT.name}
+          </DialogTitle>
+          <DialogDescription>{patternT.description}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-5">
+          {!showSettings && <SensitivityNotice />}
+          {showSettings && <>
+            {preview && <div className="h-44 overflow-hidden rounded-xl">
+                <SessionPlayer pattern={selectedPattern} isPlaying={!infoOpen} speed={speed}
+                  visualScale={visualScale} backgroundPattern={backgroundPattern}
+                  backgroundRotation={backgroundRotation} />
+              </div>}
+            <section className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold">{t.preSession.howTo}</h2>
                 <EvidenceBadge level={selectedPattern.evidenceLevel} size="md" />
               </div>
-              <p className="mt-2 font-body text-sm leading-relaxed text-text-bright sm:text-base">
-                {patternT.effect}
-              </p>
-              <p className="mt-1 font-body text-xs text-teal">
-                {t.preSession.recommended}: {recommendedMin} min
-              </p>
-              {soundEnabled && patternT.soundProfile && (
-                <div className="mt-2">
-                  <span className="font-heading text-xs tracking-widest text-turmeric uppercase">{t.preSession.soundProfile}: </span>
-                  <span className="font-body text-xs text-text-muted">{patternT.soundProfile}</span>
-                </div>
-              )}
-            </div>
+              <p className="text-sm leading-relaxed text-text-muted">{patternT.instruction}</p>
+              <div className="flex flex-wrap gap-x-6">
+                <button className="flex items-center gap-2 text-sm text-teal" onClick={() => setInfoOpen(true)}>
+                  <Info size={16} />{t.common.showMore}
+                </button>
+                <button className="flex items-center gap-2 text-sm text-teal" aria-expanded={preview}
+                  onClick={() => {
+                    if (!accepted) setStep('preview')
+                    else {
+                      setPreview(!preview)
+                      if (!preview) sheet.current?.scrollTo(0, 0)
+                    }
+                  }}>
+                  <Eye size={16} />{t.home.preview}
+                </button>
+              </div>
+              <PatternInfoDialog pattern={selectedPattern} open={infoOpen} onOpenChange={setInfoOpen} />
+            </section>
 
             {/* Duration */}
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant={sessionDuration > 0 ? 'default' : 'ghost'}
                   size="sm"
-                  onClick={() => { if (sessionDuration === 0) setSessionDuration(300_000) }}
+                  onClick={() => { if (sessionDuration === 0) setSessionDuration(selectedPattern.defaultSessionDuration) }}
                 >
                   {t.sessionSettings.timerMode}
                 </Button>
@@ -173,7 +152,7 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                       {t.sessionSettings.duration}
                     </span>
                     <span className="font-heading text-sm text-turmeric">
-                      {formatDurationLabel(sessionDuration)}
+                      {practiceDuration(sessionDuration, locale)}
                     </span>
                   </div>
                   <Slider
@@ -183,6 +162,7 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                     max={1_800_000}
                     step={30_000}
                     className="mt-2"
+                    aria-label={t.sessionSettings.duration}
                   />
                 </div>
               ) : (
@@ -196,12 +176,12 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
             <div>
               <div className="flex flex-wrap items-center gap-3">
                 <button
-                  onClick={toggleSound}
+                  aria-pressed={soundEnabled} onClick={toggleSound}
                   className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 transition-all ${
                     soundEnabled ? 'bg-saffron/15 text-saffron' : 'text-text-dim hover:text-text-muted'
                   }`}
                 >
-                  <span className="text-base">{'\u266A'}</span>
+                  {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
                   <span className="font-heading text-sm font-semibold tracking-wide">{t.sessionSettings.sound}</span>
                 </button>
                 {soundEnabled && (
@@ -211,7 +191,7 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                       onValueChange={([v]) => setVolume(v)}
                       max={100}
                       step={1}
-                      className="w-32"
+                      className="w-32" aria-label={t.sessionSettings.volume}
                     />
                     <span className="font-heading text-xs text-turmeric">{volume}%</span>
                   </div>
@@ -223,17 +203,18 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                   </div>
                 )}
               </div>
+              {soundEnabled && <p className="mt-2 text-xs leading-relaxed text-text-muted">{patternT.soundProfile}</p>}
             </div>
 
             {/* Advanced settings */}
             <div>
               <button
-                onClick={() => setAdvancedOpen(!advancedOpen)}
+                aria-expanded={advancedOpen} onClick={() => setAdvancedOpen(!advancedOpen)}
                 className="flex cursor-pointer items-center gap-2 font-heading text-sm tracking-wider text-text-bright transition-colors hover:text-turmeric"
               >
-                <span>{'\u2699\uFE0F'}</span>
+                <SlidersHorizontal size={17} />
                 <span>{t.preSession.advancedSettings}</span>
-                <span className="text-xs">{advancedOpen ? '\u25B4' : '\u25BE'}</span>
+                <ChevronDown size={16} className={advancedOpen ? 'rotate-180' : undefined} />
               </button>
 
               {advancedOpen && (
@@ -241,7 +222,7 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                   {/* Speed */}
                   <div>
                     <span className="font-heading text-xs tracking-widest text-text-dim uppercase">{t.sessionSettings.speed}</span>
-                    <div className="mt-2 flex gap-2">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       {[0.5, 1, 1.5, 2].map((s) => (
                         <Button key={s} variant={speed === s ? 'default' : 'ghost'} size="sm" onClick={() => setSpeed(s)}>
                           {s}x
@@ -256,7 +237,7 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                       <span className="font-heading text-xs tracking-widest text-text-dim uppercase">{t.sessionSettings.visualScale}</span>
                       <span className="font-heading text-sm text-turmeric">{visualScale.toFixed(1)}x</span>
                     </div>
-                    <Slider value={[visualScale]} onValueChange={([v]) => setVisualScale(v)} min={0.3} max={3} step={0.1} className="mt-2" />
+                    <Slider aria-label={t.sessionSettings.visualScale} value={[visualScale]} onValueChange={([v]) => setVisualScale(v)} min={0.3} max={3} step={0.1} className="mt-2" />
                   </div>
 
                   {/* Background */}
@@ -289,7 +270,7 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                     {backgroundPattern !== 'zen' && rotatableBackgrounds.has(backgroundPattern) && (
                       <div className="mt-3">
                         <span className="font-heading text-xs tracking-widest text-text-dim uppercase">{t.sessionSettings.backgroundRotation}</span>
-                        <div className="mt-2 flex items-center gap-1">
+                        <div className="mt-2 flex flex-wrap items-center gap-1">
                           {(['none', 'ccw', 'cw'] as BackgroundRotation[]).map((rot) => (
                             <button
                               key={rot}
@@ -305,6 +286,10 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
                       </div>
                     )}
                   </div>
+
+                  {'vibrate' in navigator && (
+                    <ToggleRow label={t.sessionSettings.haptic} icon={<Vibrate size={18} />} active={hapticEnabled} onToggle={toggleHaptic} />
+                  )}
 
                   {/* Guided text */}
                   <ToggleRow label={t.sessionSettings.guided} icon={'\u2630'} active={guidedMode} onToggle={toggleGuided} />
@@ -329,23 +314,38 @@ export function PreSessionDialog({ open, onOpenChange }: PreSessionDialogProps) 
               )}
             </div>
 
-            {/* Start button */}
-            <Button size="lg" className="w-full" onClick={handleStart}>
-              {t.preSession.start}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Hint: explore advanced settings */}
-      <ContextualHint id="hint_advanced_settings" show={open} position="bottom" />
-    </>
+          </>}
+        </div>
+        <div className="sheet-footer">
+          {!showSettings && (
+            <Button variant="outline" className="size-12 rounded-full" aria-label={t.sessionSettings.title}
+              onClick={() => { setAccepted(true); setStep('settings') }}><SlidersHorizontal /></Button>
+          )}
+          <Button className="h-12 flex-1 rounded-full" disabled={cameraLoading} onClick={() => {
+            if (step === 'preview') {
+              setAccepted(true)
+              setPreview(true)
+              setStep('settings')
+            } else if (showSettings && !accepted) {
+              setStep('start')
+            } else {
+              void startSession()
+            }
+          }}>
+            {step === 'preview'
+              ? <><Eye />{t.home.preview}</>
+              : <><Play fill="currentColor" />{t.preSession.start} · {practiceDuration(sessionDuration, locale)}</>}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
-function ToggleRow({ label, icon, active, onToggle }: { label: string; icon: string; active: boolean; onToggle: () => void }) {
+function ToggleRow({ label, icon, active, onToggle }: { label: string; icon: React.ReactNode; active: boolean; onToggle: () => void }) {
   return (
     <button
+      aria-pressed={active}
       onClick={onToggle}
       className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left transition-all ${
         active ? 'bg-turmeric/15 text-turmeric' : 'text-text-dim hover:text-text-muted'

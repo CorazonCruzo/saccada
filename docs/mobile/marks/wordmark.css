@@ -1,0 +1,11 @@
+/* Optional accent color study for the portable preview. */
+.wordmark {
+  font-family: var(--font-display);
+  color: var(--saccada-gold);
+  font-size: 36px;
+  letter-spacing: -.055em;
+  font-weight: 500;
+}
+@media (max-width: 680px) {
+  .wordmark { font-size: 30px; }
+}

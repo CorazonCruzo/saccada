@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../../");
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -70,125 +70,83 @@
   --color-border-ornament: var(--saccada-border-ornament);
 }
 
-/* Font families — separate @theme (not inline) so utilities use var()
-   and locale overrides like :root[lang="ru"] take effect */
 @theme {
   --font-heading: "Rajdhani", "Noto Sans JP", sans-serif;
-  --font-body: "Nunito Sans", "Noto Sans JP", sans-serif;
-  --font-devanagari: "Noto Sans Devanagari", sans-serif;
+  --font-display: var(--font-heading);
+  --font-body: "Nunito Sans Variable", "Noto Sans JP", sans-serif;
+  --font-devanagari: "Noto Sans Devanagari Variable", sans-serif;
 }
 
-/*
- * ===== Light theme =====
- *
- * Derived from dark palette via OKLCH lightness mirror:
- *   L_light ≈ 1 - L_dark,  same Hue (H=286 indigo family),  chroma reduced at extremes
- *
- * This preserves the Saccada indigo personality: backgrounds get a subtle
- * lavender tint instead of generic white, text uses indigo-tinted darks.
- *
- * Dark OKLCH reference:
- *   bg-deep:  oklch(0.097 0.038 286)   text-bright: oklch(0.935 0.028 82)
- *   bg-mid:   oklch(0.154 0.067 286)   text-muted:  oklch(0.658 0.047 293)
- *   bg-surf:  oklch(0.196 0.072 284)   text-dim:    oklch(0.420 0.053 288)
- *   border:   oklch(0.227 0.085 284)
- */
+:root[lang="ru"] {
+  --font-heading: "Jura Variable", sans-serif;
+}
+
 :root {
-  --radius: 0.625rem;
-
-  /* Saccada palette — light (parchment pages, white cards/session) */
-  --saccada-bg-deep:    #F7F3EE;                   /* parchment page background                  */
-  --saccada-bg-mid:     #FFFFFF;                   /* white cards, panels                        */
-  --saccada-bg-surface: #EDE5F3;                   /* hover/active surface (soft lavender)         */
-  --saccada-bg-canvas:  #FFFFFF;                   /* session & preview background (white)       */
-  --saccada-saffron:    oklch(0.52  0.130 286);   /* lavender accent (buttons, sliders)           */
-  --saccada-turmeric:   oklch(0.48  0.150 286);   /* deeper lavender (headings, values)           */
-  --saccada-gold:       oklch(0.62  0.080 286);   /* lighter lavender (borders, subtle accents)   */
-  --saccada-teal:       oklch(0.62  0.109 183);   /* L: 0.737→0.62  badges, tracking UI         */
-  --saccada-lotus:      #e84393;                   /* keeps dark value — already contrasty        */
-  --saccada-indigo:     #6c5ce7;                   /* keeps dark value — already contrasty        */
-  --saccada-text-bright: oklch(0.22 0.035 286);   /* L: 0.935→0.22  dark indigo text            */
-  --saccada-text-muted:  oklch(0.47 0.040 293);   /* L: 0.658→0.47  secondary text              */
-  --saccada-text-dim:    oklch(0.65 0.030 288);   /* L: 0.420→0.65  hints, disabled             */
-  --saccada-border-ornament: oklch(0.86 0.020 284); /* neutral lavender border                   */
-  --saccada-mandala-ring1: oklch(0.55 0.080 286);  /* cool indigo — reverse of warm gold       */
-  --saccada-mandala-ring2: oklch(0.50 0.070 284);  /* deeper purple — reverse of turmeric      */
-
-  /* shadcn semantic tokens — light */
-  --background:           #F7F3EE;
-  --foreground:           oklch(0.22  0.035 286);
-  --card:                 #FFFFFF;
-  --card-foreground:      oklch(0.22  0.035 286);
-  --popover:              #FFFFFF;
-  --popover-foreground:   oklch(0.22  0.035 286);
-  --primary:              oklch(0.52  0.130 286);
-  --primary-foreground:   #FFFFFF;
-  --secondary:            oklch(0.94  0.012 286);
-  --secondary-foreground: oklch(0.22  0.035 286);
-  --muted:                oklch(0.94  0.012 286);
-  --muted-foreground:     oklch(0.47  0.040 293);
-  --accent:               #EDE5F3;
-  --accent-foreground:    oklch(0.22  0.035 286);
-  --destructive:          #e84393;
-  --border:               oklch(0.86  0.020 284);
-  --input:                oklch(0.82  0.025 284);
-  --ring:                 oklch(0.52  0.130 286);
-  --chart-1:              oklch(0.52  0.130 286);
-  --chart-2:              oklch(0.62  0.109 183);
-  --chart-3:              oklch(0.48  0.150 286);
-  --chart-4:              #6c5ce7;
-  --chart-5:              #e84393;
+  --radius: .625rem;
+  --saccada-bg-deep: #f7f3ee;
+  --saccada-bg-mid: #fff;
+  --saccada-bg-surface: #ede5f3;
+  --saccada-bg-canvas: #fff;
+  --saccada-saffron: oklch(.52 .13 286);
+  --saccada-turmeric: oklch(.48 .15 286);
+  --saccada-gold: #71578e;
+  --saccada-teal: #00776d;
+  --saccada-lotus: #bd376d;
+  --saccada-indigo: #604bcf;
+  --saccada-text-bright: #241f32;
+  --saccada-text-muted: #5b526c;
+  --saccada-text-dim: #70627f;
+  --saccada-border-ornament: #ded6e8;
+  --saccada-mandala-ring1: oklch(0.55 0.080 286);
+  --saccada-mandala-ring2: oklch(0.50 0.070 284);
+  --primary-foreground: #fff;
+  --input: #bdb5cc;
 }
 
-/* ===== Dark theme ===== */
 .dark {
-  /* Saccada palette — dark (original hex, proven values) */
+  color-scheme: dark;
   --saccada-bg-deep: #0e0a1a;
   --saccada-bg-mid: #1a1035;
   --saccada-bg-surface: #231a42;
   --saccada-bg-canvas: #1a1035;
   --saccada-saffron: #c4956a;
   --saccada-turmeric: #e8a838;
-  --saccada-gold: #c4956a;
+  --saccada-gold: #d1a375;
   --saccada-teal: #2ec4b6;
-  --saccada-lotus: #e84393;
-  --saccada-indigo: #6c5ce7;
+  --saccada-lotus: #f16ba7;
+  --saccada-indigo: #a294ff;
   --saccada-text-bright: #f0e6d3;
-  --saccada-text-muted: #9b8eb0;
-  --saccada-text-dim: #5a4d6e;
-  --saccada-border-ornament: #2d2255;
-  --saccada-mandala-ring1: #c4956a;   /* gold — warm on dark bg */
-  --saccada-mandala-ring2: #e8a838;   /* turmeric              */
-
-  /* shadcn semantic tokens — dark */
-  --background: #0e0a1a;
-  --foreground: #f0e6d3;
-  --card: #1a1035;
-  --card-foreground: #f0e6d3;
-  --popover: #1a1035;
-  --popover-foreground: #f0e6d3;
-  --primary: #c4956a;
+  --saccada-text-muted: #b2a5c5;
+  --saccada-text-dim: #9b8eb0;
+  --saccada-border-ornament: #352856;
+  --saccada-mandala-ring1: #c4956a;
+  --saccada-mandala-ring2: #e8a838;
   --primary-foreground: #0e0a1a;
-  --secondary: #1a1035;
-  --secondary-foreground: #f0e6d3;
-  --muted: #1a1035;
-  --muted-foreground: #9b8eb0;
-  --accent: #231a42;
-  --accent-foreground: #f0e6d3;
-  --destructive: #e84393;
-  --border: #2d2255;
-  --input: #392d5e;
-  --ring: #c4956a;
-  --chart-1: #c4956a;
-  --chart-2: #2ec4b6;
-  --chart-3: #e8a838;
-  --chart-4: #6c5ce7;
-  --chart-5: #e84393;
+  --input: #4c3b71;
 }
 
-/* Russian locale: Jura instead of Rajdhani for better Cyrillic */
-:root[lang="ru"] {
-  --font-heading: "Jura", sans-serif;
+:root {
+  --background: var(--saccada-bg-deep);
+  --foreground: var(--saccada-text-bright);
+  --card: var(--saccada-bg-mid);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--saccada-saffron);
+  --secondary: var(--card);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--card);
+  --muted-foreground: var(--saccada-text-muted);
+  --accent: var(--saccada-bg-surface);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--saccada-lotus);
+  --border: var(--saccada-border-ornament);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--saccada-teal);
+  --chart-3: var(--saccada-turmeric);
+  --chart-4: var(--saccada-indigo);
+  --chart-5: var(--saccada-lotus);
 }
 
 /* Session cursor: soft rounded dot, auto-hides on inactivity */

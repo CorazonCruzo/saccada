@@ -1,23 +1,7 @@
-/**
- * 7-step segmented progress bar with progressive teal coloring.
- * Each filled segment gets a progressively more saturated teal,
- * matching the calendar heatmap aesthetic.
- */
-
-/**
- * 7 color steps matching the calendar heatmap:
- *   calendar levels 1-4: .3 / .5 / .7 / 1.0
- *   extended to 7 steps for full week coverage
- */
-const SEGMENT_COLORS = [
-  'rgba(46,196,182,0.25)',  // 1
-  'rgba(46,196,182,0.35)',  // 2
-  'rgba(46,196,182,0.45)',  // 3
-  'rgba(46,196,182,0.55)',  // 4
-  'rgba(46,196,182,0.70)',  // 5
-  'rgba(46,196,182,0.85)',  // 6
-  '#2ec4b6',                // 7 — full teal (same as calendar level 4)
-] as const
+// Follow the calendar tint in both themes.
+const SEGMENT_COLORS = [25, 35, 45, 55, 70, 85, 100].map(
+  percent => `color-mix(in srgb, var(--saccada-teal) ${percent}%, transparent)`,
+)
 
 const EMPTY_COLOR = 'rgba(90,77,110,0.18)'
 

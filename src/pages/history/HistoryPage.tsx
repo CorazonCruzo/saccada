@@ -77,11 +77,11 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg-deep px-4 py-8 sm:px-6">
+    <div className="library-page">
       <div className="mx-auto w-full max-w-lg">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h1 className="font-heading text-2xl font-bold text-text-bright">
+          <h1 className="font-display text-4xl text-text-bright">
             {t.history.title}
           </h1>
           <button
@@ -97,7 +97,7 @@ export default function HistoryPage() {
           <div className="mt-5">
             {/* Period tabs */}
             <Tabs value={period} onValueChange={(v) => setPeriod(v as PeriodFilter)}>
-              <TabsList variant="line">
+              <TabsList variant="line" className="max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="today">{t.history.periodToday}</TabsTrigger>
                 <TabsTrigger value="week">{t.history.periodWeek}</TabsTrigger>
                 <TabsTrigger value="month">{t.history.periodMonth}</TabsTrigger>
@@ -108,7 +108,7 @@ export default function HistoryPage() {
 
             {/* Custom date range */}
             {period === 'custom' && (
-              <div className="mt-3 flex items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <label className="font-heading text-xs tracking-wide text-text-dim uppercase">
                   {t.history.customFrom}
                 </label>
@@ -117,7 +117,6 @@ export default function HistoryPage() {
                   value={customRange.from}
                   onChange={(e) => setCustomRange({ ...customRange, from: e.target.value })}
                   className="rounded-md border border-border-ornament bg-bg-surface px-2 py-1 font-body text-sm text-text-bright focus:border-turmeric focus:outline-none"
-                  style={{ colorScheme: 'dark' }}
                 />
                 <label className="font-heading text-xs tracking-wide text-text-dim uppercase">
                   {t.history.customTo}
@@ -127,7 +126,6 @@ export default function HistoryPage() {
                   value={customRange.to}
                   onChange={(e) => setCustomRange({ ...customRange, to: e.target.value })}
                   className="rounded-md border border-border-ornament bg-bg-surface px-2 py-1 font-body text-sm text-text-bright focus:border-turmeric focus:outline-none"
-                  style={{ colorScheme: 'dark' }}
                 />
               </div>
             )}

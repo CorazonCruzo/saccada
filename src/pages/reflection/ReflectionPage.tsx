@@ -58,9 +58,9 @@ export default function ReflectionPage() {
   const displayRating = hoveredRating ?? rating
 
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-bg-deep px-6">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-bg-deep px-6 py-12">
       {/* Question */}
-      <p className="max-w-sm text-center font-heading text-xl font-bold text-text-bright">
+      <p className="max-w-sm text-center font-display text-2xl text-text-bright">
         {question}
       </p>
 
@@ -76,7 +76,7 @@ export default function ReflectionPage() {
               onMouseEnter={() => setHoveredRating(value)}
               onMouseLeave={() => setHoveredRating(null)}
               className={`cursor-pointer transition-all duration-200 ${
-                isFilled ? 'text-[#be85b0] scale-110' : 'text-[#be85b0]/40 hover:text-[#be85b0]/60'
+                isFilled ? 'text-saffron scale-110' : 'text-saffron/40 hover:text-saffron/60'
               }`}
               aria-label={`${value}/5 — ${t.reflection.ratingLabels[i]}`}
             >
@@ -97,7 +97,7 @@ export default function ReflectionPage() {
         onChange={(e) => setNote(e.target.value)}
         placeholder={t.reflection.notePlaceholder}
         rows={2}
-        className="mt-4 w-full max-w-sm resize-none rounded-lg border border-border-ornament bg-bg-surface/50 px-3 py-2 font-body text-sm text-text-bright placeholder:text-text-dim focus:border-gold/40 focus:outline-none"
+        className="mt-4 w-full max-w-sm resize-none rounded-lg border border-border-ornament bg-bg-surface/50 px-3 py-2 font-body text-base text-text-bright placeholder:text-text-dim focus:border-gold/40 focus:outline-none"
       />
 
       {/* Actions */}
@@ -108,13 +108,13 @@ export default function ReflectionPage() {
         >
           {t.reflection.skip}
         </button>
-        <Button onClick={handleSave} disabled={rating == null}>
+        <Button className="h-12 rounded-full px-6" onClick={handleSave} disabled={rating == null}>
           {t.reflection.save}
         </Button>
       </div>
 
       {/* Hint: post-session discovery */}
-      <ContextualHint id="hint_post_session" show={true} position="top" />
+      <ContextualHint id="hint_post_session" show={true} position="top" timeoutMs={3200} />
     </div>
   )
 }

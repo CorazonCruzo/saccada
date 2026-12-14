@@ -23,7 +23,6 @@ export default function OnboardingPage() {
   const isFirst = current === 0
 
   function complete() {
-    localStorage.setItem('saccada-onboarded', '1')
     navigate('/', { replace: true })
   }
 
@@ -38,7 +37,7 @@ export default function OnboardingPage() {
   const slide = slides[current]
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-bg-deep px-6">
+    <div className="flex min-h-dvh py-14 flex-col items-center justify-center bg-bg-deep px-6">
       {/* Progress dots */}
       <div className="absolute top-6 flex gap-2">
         {slides.map((_, i) => (

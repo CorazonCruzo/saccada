@@ -9,6 +9,14 @@ export const zh: Translation = {
   },
 
   home: {
+    practices: '练习',
+    quickStart: '快速开始',
+    library: '练习库',
+    favorites: '收藏',
+    noFavorites: '点击练习旁的心形图标即可收藏。',
+    guide: '使用方法',
+    install: '安装应用',
+    preview: '预览',
     aboutLink: '关于 Saccada',
   },
 

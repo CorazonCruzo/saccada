@@ -9,6 +9,14 @@ export const ja: Translation = {
   },
 
   home: {
+    practices: '練習',
+    quickStart: 'クイックスタート',
+    library: 'ライブラリ',
+    favorites: 'お気に入り',
+    noFavorites: 'ハートをタップするとここに保存できます。',
+    guide: '使い方',
+    install: 'アプリをインストール',
+    preview: 'プレビュー',
     aboutLink: 'Saccadaについて',
   },
 

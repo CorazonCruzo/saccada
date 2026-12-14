@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, act } from '@testing-library/react'
 import { useSessionStore } from '@/entities/session'
 import { pralokita } from '@/entities/pattern'
-import { MIN_SESSION_DURATION_MS } from './SessionPage'
+import SessionPage, { MIN_SESSION_DURATION_MS } from './SessionPage'
 
 // ── Mocks ──
 
@@ -107,6 +107,29 @@ describe('SessionPage keyboard: Escape', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('pauses in the background and waits for an explicit resume', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    const { unmount } = render(<SessionPage />)
+    try {
+      await advancePastCountdown(1200)
+      hidden.mockReturnValue(true)
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(useSessionStore.getState().sessionState).toBe('paused')
+      await act(async () => { vi.advanceTimersByTime(10_000) })
+      hidden.mockReturnValue(false)
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(useSessionStore.getState().sessionState).toBe('paused')
+      pressKey(' ')
+      expect(useSessionStore.getState().sessionState).toBe('active')
+      pressKey('Escape')
+      await act(async () => { vi.advanceTimersByTime(3000) })
+      expect(useSessionStore.getState().lastSession?.elapsed).toBe(1200)
+    } finally {
+      hidden.mockRestore()
+      unmount()
+    }
   })
 
   it('Escape during active session transitions to cooldown (not home)', async () => {

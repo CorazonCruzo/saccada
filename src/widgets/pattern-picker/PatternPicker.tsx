@@ -1,61 +1,61 @@
-import { useState, useMemo } from 'react'
-import { allPatterns, type PatternConfig, type PatternCategory } from '@/entities/pattern'
+import { useState } from 'react'
+import { Heart } from 'lucide-react'
+import { allPatterns, type PatternConfig } from '@/entities/pattern'
 import { useTranslation } from '@/shared/lib/i18n'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/tabs'
-import { PatternCard } from './PatternCard'
 import { PatternInfoDialog } from './PatternInfoDialog'
+import { PatternCard } from './PatternCard'
 
-const categoryKeys = ['all', 'drishti', 'emdr', 'sleep'] as const
+const filters = ['all', 'drishti', 'emdr', 'sleep', 'favorites'] as const
+const storageKey = 'saccada-favorites'
 
-interface PatternPickerProps {
-  selectedPattern: PatternConfig
-  onSelect: (p: PatternConfig) => void
+function savedFavorites(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+    return Array.isArray(ids) ? ids : []
+  } catch {
+    return []
+  }
 }
 
-export function PatternPicker({ selectedPattern, onSelect }: PatternPickerProps) {
-  const [category, setCategory] = useState('all')
-  const [infoPattern, setInfoPattern] = useState<PatternConfig | null>(null)
+export function PatternPicker({ onSelect }: { onSelect: (p: PatternConfig) => void }) {
+  const [info, setInfo] = useState<PatternConfig | null>(null)
+  const [filter, setFilter] = useState<typeof filters[number]>('all')
+  const [favorites, setFavorites] = useState(savedFavorites)
   const { t } = useTranslation()
+  const patterns = allPatterns.filter(p => filter === 'favorites'
+    ? favorites.includes(p.id)
+    : filter === 'all' || filter === p.category)
 
-  const filteredPatterns = useMemo(() => {
-    if (category === 'all') return allPatterns
-    return allPatterns.filter((p) => p.category === category as PatternCategory)
-  }, [category])
+  function toggleFavorite(id: string) {
+    const next = favorites.includes(id) ? favorites.filter(key => key !== id) : [...favorites, id]
+    setFavorites(next)
+    localStorage.setItem(storageKey, JSON.stringify(next))
+  }
 
   return (
-    <>
-      <Tabs value={category} onValueChange={setCategory}>
-        <TabsList variant="line" className="mx-auto">
-          {categoryKeys.map((key) => (
-            <TabsTrigger key={key} value={key}>
-              {t.categories[key]}
-            </TabsTrigger>
+    <section>
+      <div className="library-heading">
+        <h1 className="sr-only">{t.home.library}</h1>
+        <div className="filters" role="group" aria-label={t.home.library}>
+          {filters.map(key => (
+            <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {key === 'favorites'
+                ? <><Heart size={16} /><span>{t.home.favorites}</span></>
+                : t.categories[key]}
+            </button>
           ))}
-        </TabsList>
-
-        {categoryKeys.map((key) => (
-          <TabsContent key={key} value={key}>
-            <div className="mx-auto mt-4 flex w-full max-w-[1120px] flex-wrap justify-center gap-3">
-              {filteredPatterns.map((p) => (
-                <div key={p.id} className="w-[calc(50%-6px)] sm:w-[calc(33.333%-8px)] lg:w-[calc(25%-9px)]">
-                  <PatternCard
-                    pattern={p}
-                    isSelected={p.id === selectedPattern.id}
-                    onSelect={() => onSelect(p)}
-                    onInfo={() => setInfoPattern(p)}
-                  />
-                </div>
-              ))}
-            </div>
-          </TabsContent>
+        </div>
+      </div>
+      <div className="practice-grid">
+        {patterns.map(p => (
+          <PatternCard key={p.id} pattern={p} favorite={favorites.includes(p.id)}
+            onInfo={() => setInfo(p)} onSelect={() => onSelect(p)} onFavorite={() => toggleFavorite(p.id)} />
         ))}
-      </Tabs>
-
-      <PatternInfoDialog
-        pattern={infoPattern}
-        open={infoPattern !== null}
-        onOpenChange={(open) => { if (!open) setInfoPattern(null) }}
-      />
-    </>
+      </div>
+      <PatternInfoDialog pattern={info} open={info !== null} onOpenChange={open => { if (!open) setInfo(null) }} />
+      {patterns.length === 0 && (
+        <p className="py-12 text-center text-text-muted" role="status">{t.home.noFavorites}</p>
+      )}
+    </section>
   )
 }

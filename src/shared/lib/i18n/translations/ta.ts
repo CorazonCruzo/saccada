@@ -9,6 +9,14 @@ export const ta: Translation = {
   },
 
   home: {
+    practices: 'பயிற்சிகள்',
+    quickStart: 'விரைவுத் தொடக்கம்',
+    library: 'பயிற்சித் தொகுப்பு',
+    favorites: 'பிடித்தவை',
+    noFavorites: 'சேமிக்கப் பயிற்சியின் இதயத்தைத் தொடவும்.',
+    guide: 'பயன்படுத்தும் முறை',
+    install: 'செயலியை நிறுவு',
+    preview: 'முன்னோட்டம்',
     aboutLink: 'Saccada பற்றி',
   },
 

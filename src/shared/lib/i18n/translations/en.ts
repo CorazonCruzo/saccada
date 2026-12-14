@@ -9,6 +9,14 @@ export const en: Translation = {
   },
 
   home: {
+    practices: 'Practices',
+    quickStart: 'Quick start',
+    library: 'Library',
+    favorites: 'Favorites',
+    noFavorites: 'Tap the heart on a practice to save it here.',
+    guide: 'How it works',
+    install: 'Install app',
+    preview: 'Preview',
     aboutLink: 'About Saccada',
   },
 

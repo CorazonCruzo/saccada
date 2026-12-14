@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { LibraryLayout } from './LibraryLayout'
+import { BrowserRouter, HashRouter, Routes, Route } from 'react-router-dom'
 import HomePage from '@/pages/home/HomePage'
 import SessionPage from '@/pages/session/SessionPage'
 import ReflectionPage from '@/pages/reflection/ReflectionPage'
@@ -10,21 +11,25 @@ import HistoryPage from '@/pages/history/HistoryPage'
 import AboutPage from '@/pages/about/AboutPage'
 import NotFoundPage from '@/pages/not-found/NotFoundPage'
 
+const Router = import.meta.env.MODE === 'portable' ? HashRouter : BrowserRouter
+
 export function AppRouter() {
   return (
-    <BrowserRouter>
+    <Router>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route element={<LibraryLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/about" element={<AboutPage />} />
+        </Route>
         <Route path="/session" element={<SessionPage />} />
         <Route path="/reflection" element={<ReflectionPage />} />
         <Route path="/results" element={<ResultsPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/calibration" element={<CalibrationPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/about" element={<AboutPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </BrowserRouter>
+    </Router>
   )
 }

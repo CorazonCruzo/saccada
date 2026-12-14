@@ -10,10 +10,10 @@ import { formatTimer } from '@/shared/lib/format'
 import { db, type SessionRecord } from '@/shared/lib/db'
 
 /** Minimum elapsed ms for a session to be persisted */
-export const MIN_SAVEABLE_ELAPSED_MS = 1000
+const MIN_SAVEABLE_ELAPSED_MS = 1000
 
 /** Whether a session is worth saving (not a zero/trivial duration) */
-export function shouldSaveSession(session: { elapsed: number } | null): boolean {
+function shouldSaveSession(session: { elapsed: number } | null): boolean {
   return session !== null && session.elapsed >= MIN_SAVEABLE_ELAPSED_MS
 }
 
@@ -62,9 +62,13 @@ export default function ResultsPage() {
     })
   }, [])
 
+  const focusScore = useMemo(() => lastSession
+    ? getSessionFocusScore(lastSession as SessionRecord, patternsById[lastSession.patternId])
+    : null, [lastSession])
+
   if (!lastSession) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-bg-deep px-6">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-bg-deep px-6 py-10">
         <p className="font-body text-base text-text-muted">{t.results.noData}</p>
         <Button className="mt-4" onClick={() => navigate('/')}>
           {t.common.goHome}
@@ -75,11 +79,6 @@ export default function ResultsPage() {
 
   const pattern = patternsById[lastSession.patternId]
   const hasGaze = lastSession.gazePoints && lastSession.gazePoints.length > 0
-  const focusScore = useMemo(
-    () => getSessionFocusScore(lastSession as SessionRecord, pattern),
-    [lastSession, pattern],
-  )
-
   function handleNewSession() {
     setSessionState('idle')
     navigate('/')
@@ -91,7 +90,7 @@ export default function ResultsPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-bg-deep px-6">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-bg-deep px-6 py-10">
       <div className="w-full max-w-sm">
         {/* Header */}
         <div className="text-center">
@@ -101,7 +100,7 @@ export default function ResultsPage() {
           {showDevanagari && pattern?.nameDevanagari && (
             <p className="mt-2 font-devanagari text-xl text-gold">{pattern.nameDevanagari}</p>
           )}
-          <h1 className="mt-1 font-heading text-3xl font-bold text-text-bright">
+          <h1 className="mt-1 font-display text-4xl text-text-bright">
             {tp(lastSession.patternId)?.name ?? lastSession.patternName}
           </h1>
         </div>
@@ -242,10 +241,10 @@ export default function ResultsPage() {
 
         {/* Actions */}
         <div className="mt-8 flex flex-col gap-3">
-          <Button size="lg" className="w-full" onClick={handleRepeat}>
+          <Button size="lg" className="h-12 w-full rounded-full" onClick={handleRepeat}>
             {t.results.repeatSession}
           </Button>
-          <Button variant="outline" className="w-full" onClick={handleNewSession}>
+          <Button variant="outline" className="h-12 w-full rounded-full" onClick={handleNewSession}>
             {t.results.newSession}
           </Button>
         </div>
