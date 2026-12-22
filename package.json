@@ -12,6 +12,7 @@
     "verify:android": "node scripts/verify-android-build.mjs",
     "typecheck:core": "tsc -p tsconfig.core.json",
     "test": "vitest run",
+    "test:portal": "node --test research-portal/server.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "postinstall": "node scripts/copy-mediapipe.js"

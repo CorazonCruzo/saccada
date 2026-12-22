@@ -41,6 +41,7 @@ jobs:
           npm run lint
           npm run typecheck:core
           npm test
+          npm run test:portal
           npm run build
           VITE_EDITION=atlantis npm run build
 

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <title>Saccada: исследование / research</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <p class="mark">Saccada</p>
+    <div class="languages" role="group" aria-label="Язык / Language">
+      <button type="button" data-language="ru" aria-pressed="true">Русский</button>
+      <button type="button" data-language="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>
+      <span lang="ru">Отдать записки исследованию</span>
+      <span lang="en">Give your notes to research</span>
+    </h1>
+    <p class="lead">
+      <span lang="ru">Мы хотим понять, как люди переносят EMDR-сеты и какой интерфейс им удобнее. Участвовать необязательно: приложение работает так же и без этого.</span>
+      <span lang="en">We want to learn how people tolerate EMDR sets and which interface suits them. Taking part is optional: the app works the same without it.</span>
+    </p>
+    <noscript><p class="alert">Чтобы показать файл до отправки, странице нужен JavaScript. This page needs JavaScript to show your file before it is sent.</p></noscript>
+
+    <section aria-labelledby="file-title">
+      <h2 id="file-title"><span lang="ru">Выберите файл</span><span lang="en">Choose the file</span></h2>
+      <p>
+        <span lang="ru">В приложении откройте «EMDR-сеты», затем «Записки» и нажмите «Экспортировать JSON». Файл <code>saccada-emdr-….json</code> откроется здесь, в браузере. Пока вы не нажмёте «Отправить», он никуда не уйдёт.</span>
+        <span lang="en">In the app open “EMDR sets”, then “Notes”, and press “Export JSON”. The file <code>saccada-emdr-….json</code> opens here, in the browser. It goes nowhere until you press “Send”.</span>
+      </p>
+      <label class="file">
+        <input type="file" id="file" accept=".json,application/json">
+        <span><span lang="ru">Выбрать файл</span><span lang="en">Choose a file</span></span>
+      </label>
+      <p id="file-name" class="quiet"></p>
+      <div id="file-status" role="status"></div>
+      <button type="button" id="cut" hidden><span lang="ru">Вырезать заметки</span><span lang="en">Cut the notes out</span></button>
+    </section>
+
+    <section id="review" aria-labelledby="review-title" hidden>
+      <h2 id="review-title" tabindex="-1"><span lang="ru">Проверьте, что уйдёт</span><span lang="en">Check what will be sent</span></h2>
+      <p>
+        <span lang="ru">Здесь каждое поле, без исключений. Время округлено до часа, вместо модели устройства остался только браузер.</span>
+        <span lang="en">Every field is here, without exception. Times are cut to the hour, and only the browser is left of the device model.</span>
+      </p>
+      <div id="fields"></div>
+
+      <h3><span lang="ru">Согласие</span><span lang="en">Consent</span></h3>
+      <ul>
+        <li><span lang="ru">Данные нужны только для исследования интерфейса. Это не медицинское исследование, и советов о здоровье вы не получите.</span><span lang="en">The data is used only to study the interface. This is not medical research, and you will get no health advice.</span></li>
+        <li><span lang="ru">Имени, почты и адреса мы не просим, IP-адреса не записываем. Совсем исключить, что вас узнают по сочетанию полей, нельзя.</span><span lang="en">We ask for no name, email or address and do not record IP addresses. It is impossible to rule out completely that a combination of fields points at you.</span></li>
+        <li><span lang="ru">Публикуем только общие числа и только от пяти участников.</span><span lang="en">Only totals are published, and only from five submissions up.</span></li>
+        <li><span lang="ru">Передумать можно в любой день: код после отправки удалит всё, что вы передали. Из уже опубликованных общих чисел вклад не вычесть.</span><span lang="en">You can change your mind any day: the code you get after sending deletes everything you gave. Totals already published cannot be undone.</span></li>
+        <li><span lang="ru">Вопросы организатору: {{contact}}</span><span lang="en">Questions to the organiser: {{contact}}</span></li>
+      </ul>
+      <label class="agree">
+        <input type="checkbox" id="agree">
+        <span>
+          <span lang="ru">Мне исполнилось 18 лет. Я добровольно передаю эти данные без имени для исследования интерфейса.</span>
+          <span lang="en">I am 18 or older. I voluntarily give this data, without my name, for research on the interface.</span>
+        </span>
+      </label>
+      <button type="button" id="send" class="primary" disabled><span lang="ru">Отправить</span><span lang="en">Send</span></button>
+      <div id="send-status" role="alert"></div>
+    </section>
+
+    <section id="done" aria-labelledby="done-title" hidden>
+      <h2 id="done-title" tabindex="-1"><span lang="ru">Спасибо. Сохраните код</span><span lang="en">Thank you. Keep this code</span></h2>
+      <p id="accepted"></p>
+      <p>
+        <span lang="ru">Только по этому коду можно удалить переданное. Мы храним лишь его отпечаток и не сможем напомнить код.</span>
+        <span lang="en">This code is the only way to delete what you gave. We keep just its fingerprint and cannot remind you of it.</span>
+      </p>
+      <output id="token" class="token"></output>
+      <button type="button" id="copy"><span lang="ru">Скопировать код</span><span lang="en">Copy the code</span></button>
+      <span id="copied" role="status" class="quiet"></span>
+    </section>
+
+    <section aria-labelledby="withdraw-title">
+      <h2 id="withdraw-title"><span lang="ru">Удалить переданное</span><span lang="en">Delete what you gave</span></h2>
+      <form id="withdraw">
+        <label for="code"><span lang="ru">Код отзыва</span><span lang="en">Withdrawal code</span></label>
+        <div class="row">
+          <input id="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" required>
+          <button type="submit"><span lang="ru">Удалить</span><span lang="en">Delete</span></button>
+        </div>
+        <div id="withdraw-status" role="status"></div>
+      </form>
+    </section>
+
+    <section aria-labelledby="stats-title">
+      <h2 id="stats-title"><span lang="ru">Что уже собрано</span><span lang="en">What has been collected</span></h2>
+      <div id="stats"></div>
+    </section>
+  </main>
+</body>
+</html>
