@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { PageHeading } from '@/shared/ui/page-heading'
+import { Link } from 'react-router-dom'
+import { PracticeArt } from '@/shared/ui/ornaments'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type SessionRecord } from '@/shared/lib/db'
 import { patternsById } from '@/entities/pattern'
@@ -14,7 +16,6 @@ import { Button } from '@/shared/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
 export default function HistoryPage() {
-  const navigate = useNavigate()
   const { t, tp, locale, showDevanagari } = useTranslation()
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
@@ -77,20 +78,9 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="library-page">
+    <main className="library-page">
       <div className="mx-auto w-full max-w-lg">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <h1 className="font-display text-4xl text-text-bright">
-            {t.history.title}
-          </h1>
-          <button
-            onClick={() => navigate('/')}
-            className="cursor-pointer font-heading text-base font-semibold tracking-wide text-text-muted transition-colors hover:text-text-bright"
-          >
-            {t.common.back}
-          </button>
-        </div>
+        <PageHeading title={t.history.title} />
 
         {/* Filters (only if there are any sessions) */}
         {sessions.length > 0 && (
@@ -266,10 +256,14 @@ export default function HistoryPage() {
 
         {/* Empty state: no sessions ever */}
         {sessions.length === 0 && (
-          <div className="mt-16 text-center">
-            <p className="font-body text-sm font-light text-text-muted">
+          <div className="mt-12 flex flex-col items-center text-center">
+            <PracticeArt id="avalokita" />
+            <p className="mt-4 max-w-xs leading-relaxed text-text-muted">
               {t.history.empty}
             </p>
+            <Button asChild className="mt-6 h-12 rounded-full px-6 font-body font-semibold">
+              <Link to="/">{t.home.practices}</Link>
+            </Button>
           </div>
         )}
 
@@ -300,7 +294,7 @@ export default function HistoryPage() {
           />
         )}
       </div>
-    </div>
+    </main>
   )
 }
 

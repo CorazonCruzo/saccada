@@ -2,26 +2,26 @@
 
 export const palette = {
   bg: {
-    deep: '#0e0a1a',
-    mid: '#1a1035',
-    surface: '#231a42',
+    deep: '#090b15',
+    mid: '#121525',
+    surface: '#1e2337',
   },
   warm: {
-    saffron: '#c4956a',
-    turmeric: '#e8a838',
-    gold: '#c4956a',
+    saffron: '#edc991',
+    turmeric: '#efb967',
+    gold: '#dfbb82',
   },
   cool: {
-    teal: '#2ec4b6',
-    lotus: '#e84393',
-    indigo: '#6c5ce7',
+    teal: '#84d6d8',
+    lotus: '#eb91a6',
+    indigo: '#a4baff',
   },
   text: {
-    bright: '#f0e6d3',
-    muted: '#9b8eb0',
-    dim: '#5a4d6e',
+    bright: '#f6efe3',
+    muted: '#b8bed1',
+    dim: '#939db8',
   },
-  border: '#2d2255',
+  border: '#2d3042',
 } as const
 
 /** Bindu color by pattern category */
@@ -33,3 +33,11 @@ export const binduColors = {
 } as const
 
 export type BinduColorToken = keyof typeof binduColors
+
+/** Dark mineral pigments retain a distinct silhouette on warm ivory. */
+export const daylightBindu: Record<BinduColorToken, string> = {
+  saffron: '#9e380e',
+  teal: '#00515b',
+  lotus: '#8b244a',
+  indigo: '#302977',
+}

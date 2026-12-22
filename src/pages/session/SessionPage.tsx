@@ -1,12 +1,14 @@
+import { FireSelector } from '@/features/animation'
+import { isAtlantis } from '@/shared/config/edition'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Pause, Info, X } from 'lucide-react'
+import { AudioLines, Bell, Headphones, Pause, Play, Info, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useSessionStore } from '@/entities/session'
 import { SessionPlayer } from '@/widgets/session-player'
 import { PatternInfoDialog } from '@/widgets/pattern-picker'
 import { useAudio, detectPhaseTransition } from '@/features/audio'
 import {
-  useEyeTracking,
+  useEyeTracking, CameraHelp, cameraIssue, type CameraIssue,
   GazeLog,
   createAdaptiveSpeedState,
   updateAdaptiveSpeed,
@@ -15,6 +17,7 @@ import { useTranslation } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
 import { formatTimer } from '@/shared/lib/format'
 import { ContextualHint } from '@/shared/ui/contextual-hint'
+import { Mandala } from '@/shared/ui/ornaments'
 import { isDesktop, isMobile, isPortrait } from '@/shared/lib/hints'
 
 type SessionPhase = 'countdown' | 'active' | 'paused' | 'cooldown'
@@ -36,6 +39,7 @@ export default function SessionPage() {
     speed,
     volume,
     soundEnabled,
+    bellsOnly,
     hapticEnabled,
     guidedMode,
     sessionDuration,
@@ -43,6 +47,7 @@ export default function SessionPage() {
     backgroundPattern,
     backgroundRotation,
     setSessionState,
+    setEyeTracking,
     setLastSession,
   } = useSessionStore()
 
@@ -81,11 +86,16 @@ export default function SessionPage() {
   const gazeRef = useRef<{ x: number; y: number } | null>(null)
   const gazeCountRef = useRef(0)
 
-  // Eye tracking: ensure camera is live for the session
+  const [cameraAttempt, setCameraAttempt] = useState(0)
+  const [cameraStatus, setCameraStatus] = useState<CameraIssue | 'ready' | 'loading'>('loading')
+  const waitingForCamera = eyeTrackingEnabled && cameraStatus !== 'ready'
+
+  // A saved calibration may outlive the browser's camera permission.
   useEffect(() => {
     if (!eyeTrackingEnabled) return
 
     const tracker = getTracker()
+    let cancelled = false
     gazeCountRef.current = 0
 
     tracker.start((point) => {
@@ -113,14 +123,22 @@ export default function SessionPage() {
       )
       adaptiveMultiplierRef.current = m
 
+    }).then(() => {
+      if (!cancelled) setCameraStatus('ready')
     }).catch((err) => {
-      console.error('[Saccada] Eye tracking start failed:', err)
+      if (cancelled) return
+      sleepTracker()
+      setCameraStatus(cameraIssue(err))
     })
-  }, [eyeTrackingEnabled, getTracker])
+    return () => {
+      cancelled = true
+      sleepTracker()
+    }
+  }, [eyeTrackingEnabled, getTracker, sleepTracker, cameraAttempt])
 
   // -- Countdown --
   useEffect(() => {
-    if (phase !== 'countdown') return
+    if (phase !== 'countdown' || waitingForCamera) return
     setSessionState('countdown')
 
     const timer = setTimeout(() => {
@@ -128,7 +146,7 @@ export default function SessionPage() {
       else setCountdown(c => c - 1)
     }, 1000)
     return () => clearTimeout(timer)
-  }, [phase, countdown, setSessionState])
+  }, [phase, countdown, setSessionState, waitingForCamera])
 
   // An interrupted session stays paused until the user explicitly resumes it.
   useEffect(() => {
@@ -154,7 +172,7 @@ export default function SessionPage() {
       if (soundEnabled) {
         audioEngine.init()
         audioEngine.setVolume((volume / 100) ** 2)
-        audioEngine.start(selectedPattern.audioConfig)
+        audioEngine.start(selectedPattern.audioConfig, bellsOnly)
       }
       audioStartedRef.current = true
       activeStartRef.current = performance.now()
@@ -164,7 +182,7 @@ export default function SessionPage() {
         audioEngine.resume()
       }
     }
-  }, [phase, soundEnabled, audioEngine, volume, selectedPattern.audioConfig, setSessionState])
+  }, [phase, soundEnabled, bellsOnly, audioEngine, volume, selectedPattern.audioConfig, setSessionState])
 
   // -- Audio pause --
   useEffect(() => {
@@ -249,11 +267,13 @@ export default function SessionPage() {
     const timer = window.setTimeout(resetHud, 0)
     window.addEventListener('mousemove', resetHud)
     window.addEventListener('touchstart', resetHud)
+    window.addEventListener('focusin', resetHud)
 
     return () => {
       clearTimeout(timer)
       window.removeEventListener('mousemove', resetHud)
       window.removeEventListener('touchstart', resetHud)
+      window.removeEventListener('focusin', resetHud)
       clearTimeout(hudTimerRef.current)
     }
   }, [phase, resetHud])
@@ -264,17 +284,16 @@ export default function SessionPage() {
     if (!guidedMode || phase !== 'active') {
       lastPhaseIndexRef.current = -1
     }
-    if (phase !== 'active') {
-      phaseTransitionStateRef.current.lastPhaseType = null
-    }
   }, [guidedMode, phase])
 
   // -- Keyboard shortcuts --
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
+      if (infoOpen || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
       const p = phaseRef.current
       switch (e.key) {
         case ' ':
+          if (e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
           e.preventDefault()
           if (p === 'active') setPhase('paused')
           else if (p === 'paused') setPhase('active')
@@ -314,7 +333,7 @@ export default function SessionPage() {
 
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [])
+  }, [infoOpen])
 
   // -- Cleanup on unmount --
   useEffect(() => {
@@ -372,23 +391,39 @@ export default function SessionPage() {
   const isStopwatch = sessionDuration === 0
   const remaining = Math.max(0, sessionDuration - elapsed)
 
+  if (phase === 'countdown' && waitingForCamera) {
+    return (
+      <div className="session-intro fixed inset-0 grid overflow-y-auto bg-bg-canvas p-6">
+        <div className="m-auto max-w-md text-center">
+          {cameraStatus === 'loading' ? <p role="status">{t.gaze.waiting}</p> :
+            <CameraHelp issue={cameraStatus} retry={() => {
+              setCameraStatus('loading')
+              setCameraAttempt(value => value + 1)
+            }} />}
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Button variant="outline" onClick={handleStop}>{t.common.cancel}</Button>
+            <Button onClick={() => setEyeTracking(false)}>{t.history.cameraOff}</Button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   // -- Countdown screen --
   if (phase === 'countdown') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg-canvas session-cursor session-cursor-hidden">
-
-        <ContextualHint id="hint_landscape_mobile" show={isMobile() && isPortrait()} position="bottom" />
-        <div className="text-center">
-          <p className="font-heading text-sm tracking-widest text-text-dim uppercase">
-            {patternTrans.name}
-          </p>
-          <div
-            key={countdown}
-            className="mt-4 animate-pulse font-display text-8xl text-saffron"
-          >
-            {countdown}
-          </div>
+      <div className="session-intro fixed inset-0 z-50 grid place-items-center bg-bg-canvas">
+        <ContextualHint id="hint_session_controls" show={isDesktop()} timeoutMs={2200} />
+        <ContextualHint id="hint_landscape_mobile" show={isMobile() && isPortrait() && !!selectedPattern.cycleDuration} timeoutMs={2200} />
+        <button className="absolute top-4 right-4 z-10 grid size-11 cursor-pointer place-items-center rounded-full border border-border-ornament text-text-muted"
+          aria-label={t.common.cancel} onClick={handleStop}><X size={19} /></button>
+        <div className="count-ring">
+          <Mandala />
+          <span key={countdown} className="font-display">{countdown}</span>
         </div>
+        <p className="absolute inset-x-16 top-[8%] text-center font-display text-xl text-text-bright">
+          {patternTrans.name}
+        </p>
       </div>
     )
   }
@@ -396,19 +431,9 @@ export default function SessionPage() {
   // -- Cooldown screen --
   if (phase === 'cooldown') {
     return (
-      <div className="fixed inset-0 z-50 bg-bg-canvas session-cursor session-cursor-hidden">
-
-        <SessionPlayer
-          pattern={selectedPattern}
-          isPlaying={false}
-          speed={speed}
-          speedMultiplierRef={adaptiveMultiplierRef}
-          visualScale={visualScale}
-          backgroundPattern={backgroundPattern}
-          backgroundRotation={backgroundRotation}
-        />
-        <div className="absolute inset-0 flex items-center justify-center bg-bg-canvas/80 transition-opacity duration-[3000ms]">
-          <p className="font-body text-lg font-light text-text-muted animate-pulse">
+      <div className="session-intro fixed inset-0 z-50 bg-bg-canvas session-cursor session-cursor-hidden">
+        <div className="absolute inset-0 grid place-items-center">
+          <p className="font-display text-2xl text-text-bright">
             {t.session.sessionComplete}
           </p>
         </div>
@@ -418,8 +443,9 @@ export default function SessionPage() {
 
   // -- Active / Paused session --
   return (
-    <div className={`fixed inset-0 z-50 session-cursor ${!hudVisible && phase === 'active' ? 'session-cursor-hidden' : ''}`}>
+    <div className={`session-stage fixed inset-0 z-50 session-cursor ${!hudVisible && phase === 'active' ? 'session-cursor-hidden' : ''}`}>
       <SessionPlayer
+        className={backgroundPattern === 'zen' ? undefined : 'session-field'}
         pattern={selectedPattern}
         isPlaying={phase === 'active'}
         speed={speed}
@@ -444,42 +470,44 @@ export default function SessionPage() {
 
       {/* HUD overlay */}
       <div
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+        className={`session-hud pointer-events-none absolute inset-0 transition-opacity duration-500 ${
           hudVisible || phase === 'paused' ? 'opacity-100' : 'opacity-0'
         }`}
       >
         {/* Top: pattern name + timer */}
-        <div className="pointer-events-auto absolute inset-x-0 top-4 flex items-center justify-center gap-3 px-3 text-center sm:gap-6">
-          <span className="font-heading text-sm tracking-widest text-text-dim">
-            {patternTrans.name.toUpperCase()}
+        <div className="absolute inset-x-4 top-5 flex items-center justify-center gap-3 text-center sm:gap-4">
+          <span className="font-display text-lg text-text-bright">
+            {patternTrans.name}
           </span>
           {showDevanagari && selectedPattern.nameDevanagari && (
             <span className="font-devanagari text-sm text-gold">
               {selectedPattern.nameDevanagari}
             </span>
           )}
-          <span className="font-heading text-sm tabular-nums text-turmeric">
+          <span className="rounded-full border border-gold/25 bg-bg-canvas/65 px-3 py-1 text-sm font-semibold text-gold tabular-nums">
             {formatTimer(isStopwatch ? elapsed : remaining)}
           </span>
         </div>
 
+        {isAtlantis && selectedPattern.visual === 'flame' && hudVisible && phase === 'active' && <FireSelector compact />}
+
         {/* Audio indicator — desktop only */}
         {soundEnabled && (
-          <div className="absolute right-4 top-4 hidden font-heading text-xs text-teal sm:block">
-            {t.audioMode[selectedPattern.audioConfig.mode].toUpperCase()}
-            {selectedPattern.requiresHeadphones ? ` \u00B7 ${t.session.headphones}` : ''}
+          <div className="absolute right-6 top-6 hidden items-center gap-2 text-sm text-text-muted lg:flex">
+            {bellsOnly ? <Bell size={16} /> : selectedPattern.requiresHeadphones ? <Headphones size={16} /> : <AudioLines size={16} />}
+            {bellsOnly ? t.sessionSettings.bellsOnly : t.audioMode[selectedPattern.audioConfig.mode]}
           </div>
         )}
 
         {/* Bottom controls */}
-        <div className="pointer-events-auto absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 flex items-center justify-center gap-2 px-2 sm:gap-4">
+        <div className={`session-controls ${hudVisible || phase === 'paused' ? 'pointer-events-auto' : ''} absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 flex items-center justify-center gap-3 px-3 sm:gap-4`}>
           {/* Info button */}
           <Button
             variant="outline"
             size="icon"
-            className="h-12 w-12 rounded-full border-gold/40 bg-bg-surface text-text-bright hover:border-gold/70 hover:bg-bg-surface/90"
+            className="size-12 rounded-full border-border-ornament bg-bg-surface/80 text-text-muted hover:text-text-bright"
             onClick={() => { handlePause(); setInfoOpen(true) }}
-            aria-label="Pattern info"
+            aria-label={t.common.showMore}
           >
             <Info className="size-5" />
           </Button>
@@ -507,17 +535,16 @@ export default function SessionPage() {
               className="h-12 min-w-0 shrink rounded-full px-3 whitespace-normal sm:px-8"
               onClick={handleResume}
             >
-              {t.session.resume}
+              <Play className="hidden sm:block" fill="currentColor" />{t.session.resume}
             </Button>
           ) : (
             <Button
-              variant="outline"
               size="icon"
-              className="h-12 w-12 rounded-full border-border-ornament bg-bg-surface/80 text-text-muted hover:text-text-bright"
+              className="size-13 rounded-full"
               onClick={handlePause}
-              aria-label="Pause"
+              aria-label={t.session.pause}
             >
-              <Pause className="size-5" />
+              <Pause fill="currentColor" className="size-5" />
             </Button>
           )}
 
@@ -525,9 +552,9 @@ export default function SessionPage() {
           <Button
             variant="outline"
             size="icon"
-            className="h-11 w-11 rounded-full border-border-ornament bg-bg-surface/80 text-text-muted hover:text-text-bright"
+            className="size-12 rounded-full border-border-ornament bg-bg-surface/80 text-text-muted hover:text-text-bright"
             onClick={handleStop}
-            aria-label="Stop session"
+            aria-label={t.session.stop}
           >
             <X className="size-5" />
           </Button>
@@ -535,15 +562,15 @@ export default function SessionPage() {
 
         {/* Paused overlay */}
         {phase === 'paused' && !infoOpen && (
-          <div className="absolute inset-0 flex items-center justify-center bg-bg-canvas/40">
-            <p className="font-heading text-2xl tracking-widest text-text-dim">{t.session.paused}</p>
+          <div className="absolute inset-0 flex items-center justify-center bg-bg-canvas/75 backdrop-blur-sm">
+            <p className="font-body text-sm font-bold tracking-[.22em] text-text-bright">{t.session.paused}</p>
           </div>
         )}
       </div>
 
       {/* Keyboard hints */}
-      {hudVisible && (
-        <div className="pointer-events-none absolute bottom-24 right-4 hidden rounded-md bg-bg-surface/60 px-3 py-1.5 font-heading text-xs tracking-wide text-text-muted backdrop-blur-sm [@media(hover:hover)]:block">
+      {phase === 'paused' && !infoOpen && (
+        <div className="pointer-events-none absolute inset-x-6 bottom-24 hidden text-center text-xs text-text-muted [@media(hover:hover)]:block">
           {t.session.keyHints}
         </div>
       )}
@@ -557,10 +584,6 @@ export default function SessionPage() {
           if (!open && phase === 'paused') setPhase('active')
         }}
       />
-
-      {/* Hint: session controls (desktop, first session) */}
-      <ContextualHint id="hint_session_controls" show={phase === 'active' && isDesktop()} position="bottom" timeoutMs={4000} />
-
     </div>
   )
 }

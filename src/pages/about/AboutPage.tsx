@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { PageHeading } from '@/shared/ui/page-heading'
 import { useTranslation } from '@/shared/lib/i18n'
 
 const GITHUB_URL = 'https://github.com/CorazonCruzo/saccada'
@@ -6,26 +6,14 @@ const ISSUES_URL = 'https://github.com/CorazonCruzo/saccada/issues'
 const LINKEDIN_URL = 'https://www.linkedin.com/in/anastasiia-chestnykh-0953922a8/'
 
 export default function AboutPage() {
-  const navigate = useNavigate()
   const { t } = useTranslation()
 
   return (
-    <div className="library-page">
+    <main className="library-page">
       <div className="mx-auto w-full max-w-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <h1 className="font-display text-4xl text-text-bright">
-            {t.about.title}
-          </h1>
-          <button
-            onClick={() => navigate('/')}
-            className="cursor-pointer font-heading text-base font-semibold tracking-wide text-text-muted transition-colors hover:text-text-bright"
-          >
-            {t.common.back}
-          </button>
-        </div>
+        <PageHeading title={t.about.title} />
 
-        <div className="mt-10 space-y-10">
+        <div className="mt-7 space-y-8">
           <Section title={t.about.ideaTitle} body={t.about.ideaBody} />
           <Section title={t.about.soundTitle} body={t.about.soundBody} />
           <Section title={t.about.eyeTrackingTitle} body={t.about.eyeTrackingBody} />
@@ -34,10 +22,10 @@ export default function AboutPage() {
           <Section title={t.about.privacyTitle} body={t.about.privacyBody} />
           {/* Author */}
           <section>
-            <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
+            <h2 className="font-display text-xl font-medium text-gold sm:text-2xl">
               {t.about.authorTitle}
             </h2>
-            <p className="mt-3 font-body text-sm font-light leading-relaxed text-text-muted">
+            <p className="mt-3 text-[15px] leading-7 text-text-muted sm:text-base sm:leading-7">
               {t.about.authorBody.split(t.about.authorName).map((part, i, arr) =>
                 i < arr.length - 1 ? (
                   <span key={i}>
@@ -60,10 +48,10 @@ export default function AboutPage() {
 
           {/* Support */}
           <section>
-            <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
+            <h2 className="font-display text-xl font-medium text-gold sm:text-2xl">
               {t.about.supportTitle}
             </h2>
-            <p className="mt-3 font-body text-sm font-light leading-relaxed text-text-muted">
+            <p className="mt-3 text-[15px] leading-7 text-text-muted sm:text-base sm:leading-7">
               {t.about.supportBody}
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -83,10 +71,10 @@ export default function AboutPage() {
 
           {/* Feedback */}
           <section>
-            <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
+            <h2 className="font-display text-xl font-medium text-gold sm:text-2xl">
               {t.about.feedbackTitle}
             </h2>
-            <p className="mt-3 font-body text-sm font-light leading-relaxed text-text-muted">
+            <p className="mt-3 text-[15px] leading-7 text-text-muted sm:text-base sm:leading-7">
               {t.about.feedbackBody}
             </p>
             <a
@@ -101,24 +89,24 @@ export default function AboutPage() {
         </div>
 
         {/* Disclaimer */}
-        <p className="mt-16 font-body text-[11px] leading-relaxed text-text-dim">
+        <p className="mt-10 border-t border-border-ornament pt-6 text-sm leading-relaxed text-text-muted">
           {t.about.disclaimer}
         </p>
 
         {/* Bottom spacing */}
         <div className="h-12" />
       </div>
-    </div>
+    </main>
   )
 }
 
 function Section({ title, body }: { title: string; body: string }) {
   return (
     <section>
-      <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
+      <h2 className="font-display text-xl font-medium text-gold sm:text-2xl">
         {title}
       </h2>
-      <p className="mt-3 font-body text-sm font-light leading-relaxed text-text-muted">
+      <p className="mt-3 text-[15px] leading-7 text-text-muted sm:text-base sm:leading-7">
         {body}
       </p>
     </section>

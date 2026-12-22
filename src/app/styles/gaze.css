@@ -1,0 +1,116 @@
+.gaze-invite, .guide-setup {
+  color: var(--saccada-teal);
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  min-height: 44px;
+  cursor: pointer;
+}
+.gaze-invite { position: relative; margin: 10px auto -15px; text-wrap: balance; }
+.gaze-invite span { font-weight: 500; color: var(--saccada-text-muted); }
+.gaze-invite span::before { content: '◇'; color: var(--saccada-gold); padding-right: 9px; }
+.gaze-invite:hover, .guide-setup:hover { color: var(--saccada-gold); }
+.camera-setup {
+  border-block: 1px solid color-mix(in srgb, var(--saccada-teal) 36%, transparent);
+  padding: 8px 14px 14px;
+  font-size: 13px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--saccada-teal) 8%, transparent), transparent);
+}
+.camera-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  color: var(--saccada-text-bright);
+  font-size: 15px;
+  font-weight: 700;
+}
+.camera-toggle svg { color: var(--saccada-teal); flex: none; }
+.camera-toggle i {
+  flex: none;
+  margin-inline-start: auto;
+  width: 42px;
+  padding: 3px;
+  border: 1px solid currentColor;
+  color: var(--saccada-text-muted);
+  border-radius: 16px;
+}
+.camera-toggle i::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  border-radius: 50%;
+  transition: translate .2s;
+}
+.camera-toggle[aria-checked=true] i { background: var(--saccada-teal); border-color: var(--saccada-teal); }
+.camera-toggle[aria-checked=true] i::before { translate: 18px; background: var(--saccada-bg-deep); }
+.camera-setup > p { color: var(--saccada-text-muted); margin-top: 6px; line-height: 1.5; }
+.camera-setup p[role=status] { color: var(--saccada-teal); }
+.camera-help { overflow-wrap: anywhere; }
+.session-sheet { scroll-padding-bottom: 90px; }
+.camera-help button { min-height: 40px; cursor: pointer; }
+
+.practice-guide {
+  display: flex;
+  height: 100dvh;
+  overflow: auto;
+  padding: max(18px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom));
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--saccada-gold) 9%, transparent), transparent 55%),
+    radial-gradient(ellipse at bottom, color-mix(in srgb, var(--saccada-teal) 9%, transparent), transparent 67%), var(--saccada-bg-deep);
+}
+.guide-content { margin: auto; width: min(100%, 530px); color: var(--saccada-text-muted); }
+.guide-steps, .guide-actions, .pace-choices { display: flex; justify-content: center; }
+.guide-steps button { display: grid; place-items: center; width: 38px; height: 36px; cursor: pointer; }
+.guide-steps button::before { content: ''; border: 1px solid currentColor; width: 7px; height: 7px; rotate: 45deg; }
+.guide-steps [aria-current]::before { background: var(--saccada-teal); outline: 1px solid var(--saccada-gold); outline-offset: 3px; }
+.guide-emblem {
+  width: 80px;
+  height: 80px;
+  margin: 16px auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--saccada-gold) 58%, transparent);
+  outline: 1px dashed var(--saccada-gold);
+  outline-offset: 4px;
+  border-radius: 100%;
+  color: var(--saccada-teal);
+}
+.practice-guide h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 600; line-height: 1.12; text-wrap: balance; }
+.guide-lead, .guide-note { text-wrap: pretty; margin-top: 12px; line-height: 1.6; }
+.guide-note { font-size: 14px; }
+.guide-actions { gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.guide-actions button { min-height: 44px; min-width: 118px; letter-spacing: normal; font-family: var(--font-body); }
+.guide-skip { display: block; min-height: 44px; cursor: pointer; font-size: 14px; margin: 7px auto 0; }
+.guide-setup { margin-top: 5px; }
+.guide-small { display: none; }
+.pace-demo { width: min(100%, 390px); margin: 20px auto; }
+.pace-readout { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 600; }
+.pace-readout output { color: var(--saccada-teal); font-variant-numeric: tabular-nums; font-size: 18px; }
+.pace-demo svg { width: 100%; margin-block: 4px; color: var(--saccada-gold); }
+.pace-dot { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--saccada-gold) 55%, transparent)); }
+.pace-choices button { cursor: pointer; min-height: 42px; flex: 1; padding: 6px; font-size: 14px; font-weight: 600; border-block: 1px solid var(--saccada-border-ornament); }
+.pace-choices button[aria-pressed=true] { background: var(--saccada-teal); color: var(--saccada-bg-deep); border-color: var(--saccada-teal); }
+@media (max-width: 767px), (max-height: 499px) {
+  .camera-setup:has(.camera-toggle[aria-checked=false]), .guide-setup { display: none; }
+  .guide-small { display: block; color: var(--saccada-gold); }
+}
+@media (max-width: 520px) {
+  .gaze-invite span { display: none; }
+  .gaze-invite { margin-block: 4px -10px; }
+}
+@media (max-height: 810px), (max-width: 520px) {
+  .guide-emblem { display: none; }
+  .guide-emblem:has(canvas) { display: grid; }
+  .guide-steps { margin-bottom: 10px; }
+  .guide-content h1 { font-size: 36px; }
+  .pace-demo, .guide-actions { margin-block: 10px; }
+  .guide-lead { font-size: 15px; }
+}

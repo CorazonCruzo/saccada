@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
+import { allPatterns } from '@/entities/pattern'
+import { useSessionStore } from '@/entities/session'
+import { useTranslation } from '@/shared/lib/i18n'
+import { Mandala } from '@/shared/ui/ornaments'
+import { isAtlantis } from '@/shared/config/edition'
+import { useDialSwipe } from './useDialSwipe'
+import { GazePath } from './GazePath'
+
+function StepArrow({ next }: { next?: boolean }) {
+  if (!isAtlantis) return next ? <ChevronRight /> : <ChevronLeft />
+  return (
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true">
+      <g transform={next ? 'rotate(180 24 24)' : undefined}>
+        <path d="M2 24 24 2 46 24 24 46Z" fill="var(--facet)" stroke="none" />
+        <path d="M20 6 2 24 20 42M28 6 46 24 28 42" strokeWidth="1.1" />
+        <path d="M27 15 18 24 27 33" strokeWidth="1.85" />
+        <path d="M21.5 4 24 1.5 26.5 4 24 6.5ZM21.5 44 24 41.5 26.5 44 24 46.5Z" stroke="none" fill="currentColor" />
+      </g>
+    </svg>
+  )
+}
+
+interface Props {
+  index: number
+  paused: boolean
+  onPreview: () => void
+}
+
+// Sample just the first visible seconds. If the compositor is struggling,
+// give the moving target priority over glints, water and decorative rotation.
+function useQuietDial(paused: boolean) {
+  const [quiet, setQuiet] = useState(false)
+  useEffect(() => {
+    if (!isAtlantis || paused || quiet) return
+    let last = 0, total = 0, frames = 0
+    function sample(now: number) {
+      const delta = now - last
+      if (last && delta < 150 && !document.hidden) {
+        total += delta
+        frames++
+      }
+      last = now
+      if (total < 1600) id = requestAnimationFrame(sample)
+      else if (frames * 1000 < 45 * total) setQuiet(true)
+    }
+    let id = requestAnimationFrame(sample)
+    return () => cancelAnimationFrame(id)
+  }, [paused, quiet])
+  return quiet
+}
+
+export function PracticeDial({ index, paused, onPreview }: Props) {
+  const { t, tp } = useTranslation()
+  const { selectedPattern, selectPattern, backgroundPattern } = useSessionStore()
+  const quiet = useQuietDial(paused)
+  const count = allPatterns.length
+  const prev = allPatterns[(index + count - 1) % count]
+  const next = allPatterns[(index + 1) % count]
+  const swipe = useDialSwipe(direction => selectPattern(direction === 1 ? next : prev))
+  const hasDial = backgroundPattern !== 'zen'
+
+  return (
+    <div className="instrument" data-paused={paused} data-quiet={quiet || undefined} {...(isAtlantis && swipe)}>
+      {isAtlantis && (
+        <span className="water-light" key={selectedPattern.id} aria-hidden="true">
+          <i /><i /><i />
+        </span>
+      )}
+      <button className="step" aria-label={t.onboarding.prev + ' · ' + tp(prev.id).name}
+        onClick={() => selectPattern(prev)}><StepArrow />{isAtlantis && <span>{tp(prev.id).name}</span>}</button>
+      <button className="hero-preview" aria-label={t.home.preview + ' · ' + t.trajectory[selectedPattern.trajectory]}
+        onClick={onPreview}>
+        {hasDial && <Mandala divisions={count} interactive />}
+        <GazePath key={selectedPattern.id} paused={paused} />
+        <span className="expand"><Expand size={15} /><span>{t.home.preview}</span></span>
+      </button>
+      <button className="step" aria-label={t.onboarding.next + ' · ' + tp(next.id).name}
+        onClick={() => selectPattern(next)}>{isAtlantis && <span>{tp(next.id).name}</span>}<StepArrow next /></button>
+      {hasDial && (
+        <div className="dial-stops" role="radiogroup" aria-label={t.home.practices}>
+          {allPatterns.map((p, i) => {
+            const angle = i * 2 * Math.PI / count
+            const label = tp(p.id).name
+            return (
+              <input key={p.id} type="radio" name="practice" value={p.id} checked={i === index}
+                title={label} aria-label={label} onChange={() => selectPattern(p)}
+                style={{ left: `${50 + 47 * Math.sin(angle)}%`, top: `${50 - 47 * Math.cos(angle)}%` }} />
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

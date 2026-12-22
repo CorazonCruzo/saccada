@@ -20,19 +20,38 @@ export const en: Translation = {
     aboutLink: 'About Saccada',
   },
 
+  gaze: {
+    link: 'Eye tracking',
+    title: 'The dot moves at your pace',
+    motion: 'The camera estimates where you look. When your gaze falls behind, the dot slows down. As you catch up, it returns to your chosen speed.',
+    still: 'In a steady gaze practice the target stays still. With enough samples, you’ll see a gaze heatmap afterwards.',
+    privacy: 'The camera is optional. Video is processed in your browser. Gaze coordinates are saved on this device.',
+    demo: 'Camera-free demo',
+    near: 'Keeping up',
+    far: 'Falling behind',
+    setup: 'Set up camera',
+    waiting: 'Waiting for camera…',
+    retry: 'Try again',
+    copied: 'Copied',
+    brave: 'Paste this address into a new Brave tab. Allow camera requests, remove this site from the blocked list and try again.',
+    missing: 'No camera found. Check the connection and the camera selected in your browser.',
+    busy: 'The camera may be busy or unavailable. Close other apps using it and try again.',
+    insecure: 'Open the site over HTTPS or localhost to use the camera.',
+    startup: 'Tracking could not start. Check your connection and try again.',
+  },
   onboarding: {
     slides: [
       {
         title: 'Saccada',
-        body: 'Eye movement practice combining Drishti Bheda traditions from Indian classical dance and EMDR bilateral stimulation. Free and open source.',
+        body: 'Choose a moving point or a steady gaze. Start right away, or use your computer’s camera to let the dot match your pace.',
       },
       {
         title: 'Follow the Bindu',
-        body: 'A glowing dot guides your eyes through therapeutic movement patterns. Each pattern activates different aspects of visual and cognitive processing. Phases of movement and fixation alternate naturally.',
+        body: 'Bindu is the dot you follow. Rest your eyes on its centre and keep your head still. Adjust the speed and range in practice settings until both feel comfortable.',
       },
       {
         title: 'Best with Headphones',
-        body: 'Sound moves from left headphone to right in sync with the dot. Binaural beats create theta waves for deep processing. Drone mode creates a meditative backdrop. All sound is synthesized in real time \u2014 no audio files, works offline.',
+        body: 'Listen before you start and choose a comfortable volume. For practices with eyes-closed phases, you can keep just the bells.',
       },
       {
         title: 'A Tool, Not a Cure',
@@ -50,6 +69,8 @@ export const en: Translation = {
   },
 
   session: {
+    pause: 'Pause',
+    stop: 'Stop session',
     paused: 'PAUSED',
     sessionComplete: 'Session complete',
     resume: 'Resume',
@@ -95,6 +116,7 @@ export const en: Translation = {
   },
 
   sessionSettings: {
+    fire: { sun: 'Sun', helios: 'Helios', bonfire: 'Bonfire', spire: 'Aurora', candle: 'Candle', bindu: 'Fiery bindu' },
     title: 'Session Settings',
     timerMode: 'Timer',
     stopwatchMode: 'Stopwatch',
@@ -104,6 +126,10 @@ export const en: Translation = {
     visualScale: 'Visual Scale',
     visualScaleHint: 'Background pattern, bindu and flame size. Also +/- during session.',
     sound: 'Sound',
+    listen: 'Listen',
+    stopSample: 'Stop',
+    bellsOnly: 'Bells only',
+    bellGuide: 'Close your eyes at one chime. Open them at two.',
     volume: 'Volume',
     headphonesRecommended: 'Headphones recommended',
     haptic: 'Haptic',
@@ -113,7 +139,7 @@ export const en: Translation = {
     calibrated: 'Calibrated',
     recalibrate: 'Recalibrate',
     cameraNotAvailable: 'Camera not available on this device',
-    cameraDenied: 'Camera access denied. Check camera permissions in browser settings (lock icon in address bar).',
+    cameraDenied: 'Camera access was not granted. Check this site’s permissions in your browser and your system camera settings.',
     beginSession: 'Begin Session',
     background: 'Background',
     backgroundRotation: 'Animation',
@@ -160,7 +186,7 @@ export const en: Translation = {
     modeClick: 'Click to confirm',
     faceNotDetected: 'Face not detected',
     smallScreenTitle: 'Larger screen required',
-    smallScreenMessage: 'Eye tracking calibration requires a screen width of at least 768px. Please use a laptop or tablet.',
+    smallScreenMessage: 'To calibrate, use a computer with a window of at least 768 × 500. On a phone you can practice without a camera.',
   },
 
   notFound: {
@@ -299,9 +325,9 @@ export const en: Translation = {
     ideaTitle: 'The Idea',
     ideaBody: 'Three traditions, millennia apart, independently arrived at the same thing: rhythmic eye movements alter the state of consciousness. Indian classical dancers have trained 8 types of eye movements for over 2000 years (Drishti Bheda from Natya Shastra, ~2nd century BCE). In 1989, psychologist Francine Shapiro found that horizontal eye movements reduce the vividness and emotional charge of memories — EMDR was born. Neuroscientists have proposed that both may be linked to how the brain processes information during REM sleep, but this hypothesis has not been tested yet. Saccada is the first tool that brings the three traditions together and honestly marks what is proven.',
     soundTitle: 'Sound',
-    soundBody: 'All sound is synthesized in real time via WebAudio API. No audio files \u2014 works offline. Four modes: bilateral stimulation (tone pans left\u2194right in sync with the dot), binaural beats (theta waves 4\u20138 Hz, headphones only), drone (tanpura synthesis \u2014 enveloping meditative backdrop), rhythmic pulsation. Frequencies are selected based on research \u2014 details in each pattern\'s info panel.',
+    soundBody: 'Sound follows the dot or sets a soft pulse. Sustained chords accompany still gazes. In binaural mode each ear hears a separate tone. Audio is generated on your device and works offline.',
     eyeTrackingTitle: 'Eye Tracking',
-    eyeTrackingBody: 'Your webcam analyzes gaze position in real time. Dot speed adapts automatically: if your gaze falls behind, the dot slows down. After each session you get a gaze heatmap and focus score. Recalibrate when you change position, reopen your laptop, or change lighting. Limitations: desktop only, Chrome and Firefox. Not supported in Safari, iOS, or on mobile devices. Video is processed locally \u2014 camera data never leaves your device.',
+    eyeTrackingBody: 'The camera estimates where you look. When your gaze falls behind, the dot slows down. As you catch up, it returns to your chosen speed. In a steady gaze practice the target stays still. With enough samples, you’ll see a gaze heatmap afterwards. The camera is optional. Video is processed in your browser. Gaze coordinates are saved on this device. To calibrate, use a computer with a window of at least 768 × 500. On a phone you can practice without a camera.',
     evidenceTitle: 'Evidence & Honesty',
     evidenceBody: 'Some patterns in Saccada are based on well-researched protocols. Others are hypotheses. I mark the evidence level for each pattern: "researched" (clinical studies exist), "preliminary" (at least one small direct study of the practice itself exists; samples are small), "hypothesis" (a logical chain grounded in related research, but not directly tested). It matters to me to be honest about what is proven and what is still just an idea.',
     controlsTitle: 'Controls',
@@ -329,6 +355,8 @@ export const en: Translation = {
   },
 
   backgroundName: {
+    dial: 'Astrolabe',
+    silk: 'Silk',
     zen: 'Zen',
     aura: 'Aura',
     ripples: 'Ripples',
@@ -351,7 +379,7 @@ export const en: Translation = {
       description: 'Steady forward gaze. Soft fixation for concentration and calm.',
       instruction: 'Sit comfortably. Gaze at the glowing dot in the center of the screen without looking away. Let blinking slow down naturally, but don\'t force yourself to hold it. Keep your head still. Breathe slowly and evenly. When attention wanders, gently bring it back to the dot.',
       effect: 'Calming the stream of thoughts, increased concentration, a sense of centeredness. After the session, you may briefly experience expanded perception.',
-      soundProfile: '196 Hz (G3) \u00B7 ambient drone with harmonic intervals \u00B7 singing bowl every 35s marks time without distraction',
+      soundProfile: 'Steady strings with an occasional singing bowl',
       origins: 'In Natya Shastra, Sama is described as the gaze used at the beginning of a dance and to portray deities. It is a foundational gaze fixation practice, closely related to Trataka from yogic texts.',
       benefits: ['concentration', 'calm', 'mental clarity', 'grounding'],
       phases: [
@@ -368,7 +396,7 @@ export const en: Translation = {
       description: 'Wide circular gaze. Training of smooth tracking and peripheral vision.',
       instruction: 'Follow the dot with your eyes as it moves in a circle. Keep your head still: only your eyes move. Try to make the movement smooth, without jerks. Notice what happens with your peripheral vision.',
       effect: 'Expansion of the field of perception, a feeling of the space around you opening up. Training of smooth circular tracking. If you get motion sick or have migraine, circular motion can be uncomfortable: start slow.',
-      soundProfile: '396 Hz \u00B7 rhythmic pulsing at 60 BPM \u00B7 synced with circular movement',
+      soundProfile: 'Four soft pulses per revolution',
       origins: 'Alokita is described in Natya Shastra as a wide, sweeping gaze. In dance, it is used to express surprise and surveying the space. Circular eye movements engage all six eye muscles.',
       benefits: ['peripheral vision', 'spatial awareness', 'anxiety reduction', 'vestibular activation'],
       phases: [
@@ -386,7 +414,7 @@ export const en: Translation = {
       description: 'Gentle side glance. Short-amplitude bilateral stimulation for beginners.',
       instruction: 'The dot moves side to side with a small amplitude. Follow it with your eyes without turning your head. This is a gentle version of bilateral stimulation: a good starting point.',
       effect: 'Gentle anxiety reduction. Less intense than full bilateral stimulation. Suitable for first exposure to the practice or for days when full amplitude feels excessive.',
-      soundProfile: '396 Hz \u00B7 bilateral panning synced with dot movement \u00B7 headphones recommended',
+      soundProfile: 'A warm tone moves gently with your gaze',
       origins: 'Sachi is the side glance in Indian dance, one of the most expressive. Used to convey subtle emotions. In EMDR context: shortened saccades, a gentler stimulation mode.',
       benefits: ['gentle anxiety reduction', 'beginner-friendly', 'emotional processing'],
       phases: [
@@ -405,7 +433,7 @@ export const en: Translation = {
       description: 'Side to side eye movement. Core bilateral stimulation, identical to EMDR.',
       instruction: 'This is the core bilateral stimulation mode. The dot moves side to side: follow it with your eyes without turning your head. During pauses, just notice what thoughts, images, or sensations come up. Don\'t analyze, just observe.',
       effect: 'Reduction in the vividness and emotional charge of a memory you hold in mind during the movements. A feeling of discharge. In laboratory studies the effect on image vividness is large (d ≈ 0.9); in clinical studies it is moderate (d ≈ 0.4).',
-      soundProfile: '285 Hz (C#4/D\u266D4) \u00B7 bilateral panning synced with dot movement \u00B7 slight detuning for warmth \u00B7 headphones recommended',
+      soundProfile: 'A clear tone follows the dot from side to side',
       origins: 'Pralokita: lateral eye movements from Natya Shastra. Identical to bilateral stimulation in EMDR (Shapiro, 1989). Three traditions arrived at the same movement independently: Indian dance, REM sleep research, clinical psychotherapy. A shared mechanism is a hypothesis, not an established fact.',
       benefits: ['anxiety reduction', 'trauma processing', 'emotional regulation', 'memory reconsolidation'],
       phases: [
@@ -426,7 +454,7 @@ export const en: Translation = {
       description: 'Half-closed eyes fixation. Deep relaxation after intense work.',
       instruction: 'Gently half-close your eyelids: not completely, but halfway. Direct a soft, unfocused gaze at the dimly glowing dot. Don\'t try to see clearly. Breathe slowly. Let your attention turn inward.',
       effect: 'Deep relaxation, lowered arousal. Helpful after intense work (for example after Pralokita). Relaxes facial and jaw muscles.',
-      soundProfile: '130.81 Hz (C3) \u00B7 layered drone with fifth and octave harmonics \u00B7 subtle pink noise bed \u00B7 slow breathing-like volume swell',
+      soundProfile: 'A low fifth and soft rustling',
       origins: 'Nimilita means "half-closed eyes." In Natya Shastra: a gaze directed toward the heart. Used to portray meditation, prayer, divine peace. Neurophysiologically, reducing visual stimulation activates the parasympathetic system.',
       benefits: ['deep relaxation', 'parasympathetic activation', 'cooldown after processing', 'inner focus'],
       phases: [
@@ -443,7 +471,7 @@ export const en: Translation = {
       description: 'Upward gaze. Vertical movement with upper bias for visualization.',
       instruction: 'The dot moves vertically with an upward emphasis. Follow it with your eyes. This pattern is associated with visualization and imagination. Allow images to come freely.',
       effect: 'Gentle vertical stimulation with an upward bias. Some people report spontaneous images. Combines well with an intention to recall something pleasant.',
-      soundProfile: '432 Hz (A4) \u00B7 rhythmic pulsing at 50 BPM \u00B7 subtle pitch bend on each pulse \u00B7 synced with vertical movement',
+      soundProfile: 'The pitch rises gently with the dot',
       origins: 'Ullokita is the upward gaze in Natya Shastra. Used to portray celestial beings, prayer, reminiscence. Vertical eye movements engage the superior and inferior rectus muscles.',
       benefits: ['visualization', 'memory access', 'imagination', 'positive resource building'],
       phases: [
@@ -461,7 +489,7 @@ export const en: Translation = {
       description: 'Rapid vertical saccades, as in REM sleep. Intense stimulation of attention.',
       instruction: 'This is a fast pattern: the dot moves up and down at an accelerated pace. Follow it with your eyes without straining; if you cannot keep up, that is fine. During pauses, relax your eyes. If you get motion sick, have migraine, or your eyes are tired, choose a slower pattern.',
       effect: 'An intense dual task for attention. May cause a feeling of processing, as if the brain is sorting information. Eye fatigue after the session is possible.',
-      soundProfile: 'Binaural beats: 200 Hz + 206 Hz \u00B7 6 Hz theta difference \u00B7 headphones required for binaural effect',
+      soundProfile: 'One tone in each ear, 6 Hz apart',
       origins: 'Anuvritta: rapid vertical eye movements from Natya Shastra. They outwardly resemble eye movements during REM sleep. Stickgold (2002) hypothesised that EMDR reproduces the REM mechanism while awake; this hypothesis has not been tested directly.',
       benefits: ['REM simulation', 'memory processing', 'emotional discharge', 'cognitive clarity'],
       phases: [
@@ -482,7 +510,7 @@ export const en: Translation = {
       description: 'Downward gaze. Grounding vertical movement for body awareness.',
       instruction: 'The dot moves vertically with a downward emphasis. Follow it with your eyes, directing your gaze downward. Pay attention to body sensations: heaviness, warmth, contact with the surface. This pattern helps you ground.',
       effect: 'Directing attention downward and toward bodily sensations: weight, warmth, contact with the support. Good after intense emotional work.',
-      soundProfile: '196 Hz (G3) \u00B7 rhythmic pulsing at 45 BPM \u00B7 sub-bass layer at 65 Hz for grounding depth',
+      soundProfile: 'A low octave and two soft pulses per cycle',
       origins: 'Avalokita: the downward gaze from Natya Shastra. Expresses humility, contemplation, connection with the earth. In somatic psychotherapy, a downward gaze helps shift attention from thoughts to bodily sensations.',
       benefits: ['grounding', 'body awareness', 'dissociation reduction', 'somatic processing'],
       phases: [
@@ -497,14 +525,14 @@ export const en: Translation = {
 
     trataka: {
       name: 'Trataka',
-      description: 'Candle flame gazing. Concentration training with afterimage observation.',
+      description: 'Light gazing on screen. Concentration training with afterimage observation.',
       instruction: 'A classic gaze fixation practice using the flame. Look at the flame softly; blink whenever you want to, tears and burning are not needed. After one or two minutes, close your eyes and observe the afterimage: a coloured spot behind your closed eyelids. Do not try to hold it, just observe. If your eyes feel dry, shorten the session.',
       effect: 'Deep concentration. Observing the afterimage is natural visualisation without effort. Small studies show improved attention and reduced anxiety; the sleep data are contradictory.',
-      soundProfile: '164.81 Hz (E3) \u00B7 warm drone with major third and fifth harmonics \u00B7 subtle pink noise \u00B7 very slow pitch drift',
+      soundProfile: 'D and A in open octaves. Strings swell and fade over a soft rustle.',
       origins: 'Trataka is described in Hatha Yoga Pradipika as one of the six shatkarmas (purification practices). Indian dancers use it to train a steady, expressive gaze. The flame is generated procedurally on Canvas.',
       benefits: ['concentration', 'eye health', 'anxiety reduction', 'sleep quality', 'natural visualization'],
       phases: [
-        'Gaze at the flame without blinking. Tears are normal.',
+        'Rest your gaze on the centre of the light on screen. Blink whenever you like.',
         'Bell — close your eyes. Observe the afterimage of the flame. The next bell means open your eyes.',
         'Bell — open your eyes. Focus on the flame again.',
         'Close your eyes. The image may be a different color: this is normal. The bell will signal when to open.',
@@ -519,7 +547,7 @@ export const en: Translation = {
       description: 'Standard EMDR bilateral stimulation. Most researched form.',
       instruction: 'Standard EMDR stimulation. The dot moves side to side. Follow it with your eyes. During pauses, notice your thoughts, sensations, images. Do not try to control the process: just observe. Work with everyday-scale worry, not with your heaviest memory: that needs a therapist. If it becomes too intense, press pause and name five objects around you out loud.',
       effect: 'Reduction of the emotional charge of anxious thoughts and memories. Standard EMDR protocol: the most researched form of bilateral stimulation.',
-      soundProfile: '396 Hz \u00B7 bilateral panning synced with dot movement \u00B7 headphones recommended',
+      soundProfile: 'A rounded low tone follows the dot',
       origins: 'EMDR (Eye Movement Desensitization and Reprocessing) was developed by Francine Shapiro in 1989. Recognized by WHO as an effective treatment for PTSD.',
       benefits: ['trauma processing', 'anxiety reduction', 'emotional regulation', 'PTSD symptom reduction'],
       phases: [
@@ -542,7 +570,7 @@ export const en: Translation = {
       description: 'Diagonal bilateral stimulation. Engages more oculomotor muscles.',
       instruction: 'Diagonal variant of bilateral stimulation. The dot moves from the lower left to the upper right and back. Some find this variant more effective than horizontal.',
       effect: 'Similar to standard EMDR, but with an additional vertical component. Engages more eye muscles. Some therapists use diagonal sets when horizontal ones don\'t produce sufficient effect.',
-      soundProfile: '396 Hz \u00B7 bilateral panning synced with diagonal dot movement \u00B7 headphones recommended',
+      soundProfile: 'Pitch and stereo position follow the diagonal',
       origins: 'A variation of the standard EMDR protocol. Diagonal movements are used by some EMDR therapists as an alternative to horizontal ones.',
       benefits: ['trauma processing', 'alternative bilateral pattern', 'full oculomotor activation'],
       phases: [
@@ -561,7 +589,7 @@ export const en: Translation = {
       description: 'Slow figure-8 with binaural theta beats. Pre-sleep relaxation.',
       instruction: 'A slow, smooth pattern that simulates eye movements during REM sleep. The dot moves in a figure-8. You don\'t need to track perfectly: let your eyes relax. This mode is intended for use before sleep.',
       effect: 'Pre-sleep relaxation: a slow figure-8 without stimulation and theta binaural beats. A screen before sleep works against falling asleep on its own: use the dark theme, minimum brightness, and a short session.',
-      soundProfile: 'Binaural beats: 180 Hz + 184 Hz \u00B7 4 Hz theta difference \u00B7 slow, lulling tone \u00B7 headphones required',
+      soundProfile: 'A soft rustle and low tones 4 Hz apart',
       origins: 'Inspired by REM sleep research and Stickgold\'s hypothesis about the role of eye movements in transferring emotional memories. This is an analogy, not a reproduction: eye movements while awake do not induce a REM state.',
       benefits: ['sleep preparation', 'relaxation', 'memory consolidation', 'stress reduction'],
       phases: [

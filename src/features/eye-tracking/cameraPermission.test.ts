@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { checkCameraPermission, requestCameraAccess } from './cameraPermission'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { checkCameraPermission, requestCameraAccess, testCamera } from './cameraPermission'
 
 describe('checkCameraPermission', () => {
   beforeEach(() => {
@@ -100,5 +100,31 @@ describe('requestCameraAccess', () => {
     })
 
     expect(await requestCameraAccess()).toBe(false)
+  })
+})
+
+describe('testCamera', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['NotAllowedError', 'denied'],
+    ['NotFoundError', 'missing'],
+    ['OverconstrainedError', 'missing'],
+    ['NotReadableError', 'busy'],
+    ['AbortError', 'busy'],
+    ['UnknownError', 'startup'],
+  ])('distinguishes %s during capture', async (name, expected) => {
+    const getUserMedia = vi.fn().mockRejectedValue(new DOMException('video failed', name))
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+    expect(await testCamera()).toBe(expected)
+    expect(getUserMedia).toHaveBeenCalledWith({ video: true, audio: false })
+  })
+
+  it('does not ask for permission in an insecure context', async () => {
+    const getUserMedia = vi.fn()
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+    vi.stubGlobal('isSecureContext', false)
+    expect(await testCamera()).toBe('insecure')
+    expect(getUserMedia).not.toHaveBeenCalled()
   })
 })

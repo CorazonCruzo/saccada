@@ -5,17 +5,28 @@ export type VisualType = 'bindu' | 'flame'
 export type PatternCategory = 'drishti' | 'emdr' | 'sleep'
 export type BinduColorToken = 'saffron' | 'teal' | 'lotus' | 'indigo'
 
-export type BackgroundPatternId = 'zen' | 'aura' | 'ripples' | 'fibonacci' | 'seed-of-life' | 'mandala' | 'flower-of-life' | 'metatrons-cube' | 'penrose' | 'moire' | 'standing-wave' | 'perlin-flow' | 'chladni' | 'spiral-moire'
+export type PracticeScene = 'dial' | 'silk'
+export type BackgroundPatternId = PracticeScene | 'zen' | 'aura' | 'ripples' | 'fibonacci' | 'seed-of-life' | 'mandala' | 'flower-of-life' | 'metatrons-cube' | 'penrose' | 'moire' | 'standing-wave' | 'perlin-flow' | 'chladni' | 'spiral-moire'
 export type BackgroundRotation = 'none' | 'cw' | 'ccw'
 
 export const allBackgroundPatterns: BackgroundPatternId[] = [
-  'zen', 'aura', 'ripples', 'fibonacci', 'seed-of-life', 'mandala', 'flower-of-life', 'metatrons-cube', 'penrose', 'moire', 'standing-wave', 'perlin-flow', 'chladni', 'spiral-moire',
+  'dial', 'silk', 'zen', 'aura', 'ripples', 'fibonacci', 'seed-of-life', 'mandala', 'flower-of-life', 'metatrons-cube', 'penrose', 'moire', 'standing-wave', 'perlin-flow', 'chladni', 'spiral-moire',
 ]
 
 /** Backgrounds where rotation visually matters */
 export const rotatableBackgrounds = new Set<BackgroundPatternId>([
   'fibonacci', 'seed-of-life', 'mandala', 'flower-of-life', 'metatrons-cube', 'penrose',
 ])
+
+export function isPracticeScene(id?: BackgroundPatternId): id is PracticeScene {
+  return id === 'dial' || id === 'silk'
+}
+
+export function canRotateBackground(id: BackgroundPatternId, trajectory: TrajectoryType) {
+  return isPracticeScene(id)
+    ? trajectory === 'fixation' || trajectory === 'circular'
+    : rotatableBackgrounds.has(id)
+}
 
 export interface Phase {
   type: 'movement' | 'fixation' | 'eyes-closed'
@@ -27,18 +38,22 @@ export interface AudioConfig {
   mode: AudioMode
   frequency: number
   waveform: OscillatorType
+  /** Strengths of the second harmonic and up, relative to the fundamental. */
+  overtones?: number[]
   binauralDelta?: number
   rhythmBPM?: number
   droneIntervals?: number[]
-  /** Hz offset for dual-oscillator bilateral (creates richer tone). Pralokita: 2 */
+  /** Independently swelling partials, in the order given by droneIntervals. */
+  droneLevels?: number[]
+  /** Hz offset for a pair of bilateral oscillators. */
   bilateralDetune?: number
-  /** Hz range for Y-position pitch bend on rhythmic patterns. Ullokita: 15 */
+  /** Pitch rise in Hz when the target reaches the top of the screen. */
   pitchBendRange?: number
   /** ms interval between singing bowl strikes on drone. Sama: 35000 */
   singingBowlInterval?: number
   /** Gain (0-1) for pink noise layer mixed into drone. Nimilita: 0.03 */
   pinkNoise?: number
-  /** Hz range for slow pitch LFO on drone oscillators. Trataka: 3 */
+  /** Optional pitch modulation in Hz. */
   pitchLFO?: number
   /** Hz for added sub-bass oscillator on rhythmic. Avalokita: 65 */
   subBass?: number
@@ -82,6 +97,8 @@ export interface PatternConfig {
   instruction: string
   effect: string
 
+  /** Geometry behind the live hero when using the Saccada artwork in-session. */
+  thumbnailBackground?: BackgroundPatternId
   defaultBackground: BackgroundPatternId
   defaultBackgroundRotation: BackgroundRotation
 }

@@ -1,15 +1,19 @@
+import { isAtlantis } from '@/shared/config/edition'
 import { useRef, useEffect, useCallback } from 'react'
-import type { PatternConfig, Phase, BackgroundPatternId, BackgroundRotation } from '@/entities/pattern'
-import { getTrajectoryPosition, toCanvasCoords, type Point } from '@/shared/lib/math'
-import { binduColors } from '@/shared/config/palette'
+import { type PatternConfig, type Phase, type BackgroundPatternId, type BackgroundRotation, isPracticeScene } from '@/entities/pattern'
+import { useSessionStore } from '@/entities/session'
+import { type Point } from '@/shared/lib/math'
+import { binduColors, daylightBindu } from '@/shared/config/palette'
 import { drawBindu } from './drawBindu'
+import { drawFire, drawCorona } from './drawFire'
+import { drawCandle } from './drawCandle'
 import { drawFlame, fitFlameScale, flameVisibility } from './drawFlame'
-import { drawTrail } from './drawTrail'
+import { drawTrail, type TrailPoint } from './drawTrail'
+import { binduOpacity, motionPoint, practiceScale, stimulusScale } from './motion'
 import { drawBackground } from './backgrounds'
 import { readMandalaColors } from './mandalaColors'
 
-const TRAIL_MAX_LENGTH = 40
-const MANDALA_SPEED = 0.0003
+const MANDALA_SPEED = 0.018 / 1000 // radians per millisecond
 
 export interface FrameInfo {
   /** Normalized dot X: -1 (left) to 1 (right). Used for audio pan. */
@@ -38,10 +42,13 @@ interface AnimationState {
   realTime: number
   /** Wall-clock timestamp of last rendered frame */
   lastFrameTime: number
+  lastFireTick: number
   currentPhaseIndex: number
   /** animTime snapshot at the start of the current phase (for cycle offset) */
   phaseStartAnimTime: number
-  trail: Point[]
+  trail: TrailPoint[]
+  width: number
+  height: number
   mandalaAngle: number
   dotXNormalized: number
   /** Cached mandala ring colors read from CSS variables */
@@ -87,9 +94,12 @@ export function useAnimationLoop(
       animTime: 0,
       realTime: 0,
       lastFrameTime: 0,
+      lastFireTick: -1,
       currentPhaseIndex: 0,
       phaseStartAnimTime: 0,
       trail: [],
+      width: 0,
+      height: 0,
       mandalaAngle: 0,
       dotXNormalized: 0,
       mandalaRing1: '#c4956a',
@@ -108,7 +118,7 @@ export function useAnimationLoop(
   refs.current.keepVisualDuringEyesClosed = keepVisualDuringEyesClosed
   refs.current.onFrame = onFrame ?? null
 
-  const render = useCallback(() => {
+  const render = useCallback(function drawFrame() {
     const canvas = canvasRef.current
     if (!canvas) return
 
@@ -116,13 +126,12 @@ export function useAnimationLoop(
     if (!ctx) return
 
     const { pattern: pat, speed: spd, speedMultiplierRef: mulRef, visualScale: vsRaw, state } = refs.current
-    // Patterns that benefit from a larger base scale for comfortable viewing
-    const upscaled = new Set(['sleep_rem', 'trataka', 'alokita', 'sachi', 'pralokita', 'emdr_classic', 'emdr_diagonal', 'anuvritta'])
-    const vs = upscaled.has(pat.id) ? vsRaw * 1.5 : vsRaw
-    const dpr = window.devicePixelRatio || 1
-    const w = canvas.width / dpr
-    const h = canvas.height / dpr
+    const vs = practiceScale(pat, vsRaw)
+    // setupCanvas stores the unscaled dimensions, including fractional pixels.
+    const w = parseFloat(canvas.style.width)
+    const h = parseFloat(canvas.style.height)
 
+    const dotScale = stimulusScale(w, h, vs)
     const now = performance.now()
     if (!state.running) return
 
@@ -182,21 +191,8 @@ export function useAnimationLoop(
       const animPhaseElapsed = state.animTime - state.phaseStartAnimTime
       const cycleMs = pat.cycleDuration
       const cycleT = (animPhaseElapsed % cycleMs) / cycleMs
-      const normPos = getTrajectoryPosition(cycleT, pat.trajectory, pat.trajectoryParams)
-      normPos.x *= vs
-      normPos.y *= vs
-      // Aspect-ratio compensation: scale the shorter axis so
-      // movements feel proportional in both portrait and landscape
-      const aspect = w / h
-      if (normPos.y !== 0 && aspect > 1) {
-        // Landscape: boost vertical to compensate for shorter height
-        normPos.y *= Math.min(aspect, 1.5)
-      }
-      if (normPos.x !== 0 && aspect < 1) {
-        // Portrait: boost horizontal to compensate for shorter width
-        normPos.x *= Math.min(1 / aspect, 1.5)
-      }
-      dotPos = toCanvasCoords(normPos, w, h)
+      const boundary = Math.min(phaseElapsed, activePhase.duration - phaseElapsed)
+      dotPos = motionPoint(pat, cycleT, w, h, vs, 18 * dotScale, boundary)
     } else {
       // Fixation or eyes-closed: center
       dotPos = { x: w / 2, y: h / 2 }
@@ -218,78 +214,83 @@ export function useAnimationLoop(
       })
     }
 
-    // Update trail
-    if (activePhase.type === 'movement') {
-      state.trail.push({ ...dotPos })
-      if (state.trail.length > TRAIL_MAX_LENGTH) {
-        state.trail.shift()
-      }
-    } else {
-      // Clear trail during fixation
-      if (state.trail.length > 0) {
-        state.trail.shift()
-      }
+    // Drop old samples after a resize, a suspended tab or a change of scale.
+    const lifetime = Math.min(215, (pat.cycleDuration ?? 0) / (8 * spd))
+    if (w !== state.width || h !== state.height || frameDelta > 100) {
+      state.trail.length = 0
+      state.width = w
+      state.height = h
     }
+    while (state.trail.length && rt - state.trail[0].time >= lifetime) state.trail.shift()
+    if (activePhase.type === 'movement') state.trail.push({ ...dotPos, time: rt })
 
     // Update background rotation
     const bgRot = refs.current.backgroundRotation
     if (bgRot !== 'none') {
-      state.mandalaAngle += MANDALA_SPEED * (bgRot === 'ccw' ? -1 : 1)
+      state.mandalaAngle += MANDALA_SPEED * frameDelta * (bgRot === 'ccw' ? -1 : 1)
     }
 
     // === RENDER ===
-    const color = binduColors[pat.binduColor]
+    const daylight = isAtlantis && document.documentElement.classList.contains('light')
+    const color = (daylight ? daylightBindu : binduColors)[pat.binduColor]
     const bgId = refs.current.backgroundPattern
+
+    const style = isAtlantis && pat.visual === 'flame' ? useSessionStore.getState().fireStyle : 'candle'
+    const separateBackground = isPracticeScene(bgId) || bgId === 'zen'
+    // A stationary fire has its own 30 Hz clock. Audio, phase changes and
+    // tracking above still run every frame, including on 120 Hz displays.
+    if (style !== 'candle' && separateBackground) {
+      const tick = Math.floor(rt * 30 / 1000)
+      if (state.lastFireTick === tick) {
+        rafId.current = requestAnimationFrame(drawFrame)
+        return
+      }
+      state.lastFireTick = tick
+    } else {
+      state.lastFireTick = -1
+    }
 
     // 1. Clear
     ctx.clearRect(0, 0, w, h)
 
     // 2. Background (scale relative to viewport, then user scale)
     // Brighter in small previews, subtler in fullscreen sessions
-    if (bgId !== 'zen') {
+    if (!separateBackground && w > 0 && h > 0) {
       const bgScale = Math.min(w, h) / 350 * vs
       const bgOpacity = h < 400 ? 0.25 : 0.15
-      drawBackground(bgId, ctx, w / 2, h / 2, state.mandalaAngle, now, bgOpacity, bgScale, state.mandalaRing1, state.mandalaRing2, color)
+      drawBackground(bgId, ctx, w / 2, h / 2, state.mandalaAngle, rt, bgOpacity, bgScale, state.mandalaRing1, state.mandalaRing2, color)
     }
 
     // 3. Trail (only for moving patterns)
     if (pat.trajectory !== 'fixation' && state.trail.length > 1) {
-      drawTrail(ctx, state.trail, color, Math.max(Math.min(w, h) / 700 * vs, 0.85))
+      drawTrail(ctx, state.trail, color, dotScale, rt, lifetime)
     }
 
     // 4. Bindu or Flame (scale relative to viewport, boosted on small screens)
-    const viewScale = Math.min(w, h) / 700 * vs
-    const dotScale = Math.max(viewScale, 0.85)
-    const isEyesClosed = activePhase.type === 'eyes-closed'
-    const keepVisual = refs.current.keepVisualDuringEyesClosed
-    let dimFactor = 1
-    if (isEyesClosed && !keepVisual) {
-      dimFactor = 0.15
-    } else if (isEyesClosed && keepVisual) {
-      dimFactor = 0.5
-    } else if (pat.id === 'nimilita') {
-      // Gradual fade over 60s (both fixation phases before eyes-closed).
-      // Starts bright (0.85), stays visible (0.35) until the bell signals eyes-closed.
-      const fadeProgress = Math.min(state.realTime / 60_000, 1)
-      dimFactor = 0.85 - fadeProgress * 0.5
-    } else if (pat.id === 'sama') {
-      // Breathing pulsation: opacity oscillates 0.8..1.0, period 4s
-      dimFactor = 0.9 + 0.1 * Math.sin(now / 1000 * Math.PI * 2 / 4)
-    }
-
     if (pat.visual === 'flame') {
       // Silent previews keep burning. Only fade at the bell, including on repeat.
-      const visibility = keepVisual || rt < pat.phases[0].duration
+      const visibility = refs.current.keepVisualDuringEyesClosed || rt < pat.phases[0].duration
         ? 1
-        : flameVisibility(phaseElapsed, isEyesClosed)
-      drawFlame(ctx, dotPos.x, dotPos.y, rt / 1000, fitFlameScale(dotScale, dotPos.y), visibility)
+        : flameVisibility(phaseElapsed, activePhase.type === 'eyes-closed')
+      if (style === 'candle') {
+        const draw = isAtlantis ? drawCandle : drawFlame
+        draw(ctx, dotPos.x, dotPos.y, rt / 1000, fitFlameScale(dotScale, dotPos.y), visibility)
+      } else {
+        const size = Math.min(230 * dotScale, Math.min(w, h) * .72)
+        drawFire(ctx, style, dotPos.x, dotPos.y, rt / 1000, size, visibility, daylight)
+      }
     } else {
-      const pulsePhase = now / 1000 * 1.8
-      drawBindu(ctx, dotPos.x, dotPos.y, color, pulsePhase, 16 * dotScale, dimFactor)
+      const dimFactor = binduOpacity(pat, state.currentPhaseIndex, phaseElapsed, rt)
+      const beatTime = pat.audioConfig.rhythmBPM ? state.animTime : rt
+      const pulsePhase = beatTime * 2 * Math.PI * (pat.audioConfig.rhythmBPM ?? 15) / 60_000
+      if (isAtlantis && useSessionStore.getState().fieryBindu) {
+        drawCorona(ctx, dotPos.x, dotPos.y, 16 * dotScale, rt / 1000, dimFactor)
+      }
+      drawBindu(ctx, dotPos.x, dotPos.y, color, pulsePhase, 16 * dotScale, dimFactor, daylight)
     }
 
     // Continue loop
-    rafId.current = requestAnimationFrame(render)
+    rafId.current = requestAnimationFrame(drawFrame)
   }, [canvasRef])
 
   // Start/stop based on isPlaying
@@ -321,11 +322,16 @@ export function useAnimationLoop(
     const state = refs.current.state
     state.animTime = 0
     state.realTime = 0
+    state.lastFireTick = -1
     state.phaseStartAnimTime = 0
     state.lastFrameTime = performance.now()
     state.currentPhaseIndex = 0
     state.trail = []
   }, [pattern.id])
+
+  useEffect(() => {
+    refs.current.state.trail.length = 0
+  }, [visualScale])
 
   // Read mandala colors from CSS vars on mount and when theme class changes
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSessionStore } from '@/entities/session'
-import { useEyeTracking, type NormalizedLandmark } from '@/features/eye-tracking'
+import { CameraHelp, cameraIssue, useEyeTracking, type CameraIssue, type NormalizedLandmark } from '@/features/eye-tracking'
 import {
   getCalibrationPoints, getValidationPoints, computeAccuracy, type CalibrationPoint,
   computeCameraPreviewLayout, isCalibrationViewportSupported, type CameraPreviewLayout,
@@ -162,7 +162,7 @@ function GazeProgressRing({ progress, size }: { progress: number; size: number }
 
 export default function CalibrationPage() {
   const navigate = useNavigate()
-  const { setSessionState, setCalibratedAt } = useSessionStore()
+  const { setSessionState, setCalibratedAt, setEyeTracking, selectedPattern } = useSessionStore()
   const { getTracker, sleep } = useEyeTracking()
   const { t } = useTranslation()
 
@@ -173,7 +173,10 @@ export default function CalibrationPage() {
   const [points, setPoints] = useState<CalibrationPoint[]>([])
   const [validationPoints, setValidationPoints] = useState<CalibrationPoint[]>([])
   const [accuracy, setAccuracy] = useState<{ avgError: number; maxError: number } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<CameraIssue | null>(null)
+  const [loading, setLoading] = useState(false)
+  const attempt = useRef(0)
+  const transferring = useRef(false)
   const [gazeProgress, setGazeProgress] = useState(0)
   const [faceDetected, setFaceDetected] = useState(true)
   const [cursorHidden, setCursorHidden] = useState(false)
@@ -198,6 +201,7 @@ export default function CalibrationPage() {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  const validationRunId = useRef(0)
   const validationResults = useRef<Array<{ predicted: CalibrationPoint; actual: CalibrationPoint }>>([])
   const gazeSamplesRef = useRef<number>(0)
   const gazeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -294,7 +298,7 @@ export default function CalibrationPage() {
 
     meshRafRef.current = requestAnimationFrame(render)
     return () => cancelAnimationFrame(meshRafRef.current)
-  }, [])
+  }, [viewportTooSmall, getTracker])
 
   // Generate points on mount
   useEffect(() => {
@@ -350,14 +354,24 @@ export default function CalibrationPage() {
     }
   }, [])
 
-  // Clean up tracker when viewport becomes too small (e.g., browser resize during calibration)
+  // Only a completed calibration hands a live stream to the session.
+  useEffect(() => () => {
+    attempt.current++
+    getTracker().setLandmarkCallback(null)
+    if (!transferring.current) sleep()
+  }, [getTracker, sleep])
+
   useEffect(() => {
     if (!viewportTooSmall) return
+    attempt.current++
+    validationRunId.current++
     stopGazeCollection()
     setMeshVisible(false)
     getTracker().setLandmarkCallback(null)
-    getTracker().showVideo(false)
-  }, [viewportTooSmall, stopGazeCollection, setMeshVisible, getTracker])
+    sleep()
+    setLoading(false)
+    setPhase('instructions')
+  }, [viewportTooSmall, stopGazeCollection, setMeshVisible, getTracker, sleep])
 
   const advancePoint = useCallback((currentIdx: number, pts: CalibrationPoint[]) => {
     const tracker = getTracker()
@@ -422,10 +436,18 @@ export default function CalibrationPage() {
   }, [phase, calibrationMode, pointIndex, points, getTracker, stopGazeCollection, advancePoint])
 
   // Start tracker when entering calibration
-  const startTracker = useCallback(async () => {
+  async function startTracker() {
+    const id = ++attempt.current
+    setError(null)
+    setLoading(true)
     try {
       const tracker = getTracker()
       await tracker.start(() => {})
+      if (attempt.current !== id) return
+      setCalibratedAt(null)
+      setPointIndex(0)
+      setGazeProgress(0)
+      gazeSamplesRef.current = 0
       tracker.clearData()
       tracker.setLandmarkCallback((lms) => {
         landmarksRef.current = lms
@@ -433,14 +455,13 @@ export default function CalibrationPage() {
       setMeshVisible(true)
       setPhase('calibrating')
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      if (msg.includes('Permission') || msg.includes('NotAllowed') || msg.includes('denied')) {
-        setError(t.calibration.cameraAccessDenied)
-      } else {
-        setError(`${t.calibration.initFailed}: ${msg}`)
-      }
+      if (attempt.current !== id) return
+      sleep()
+      setError(cameraIssue(err))
+    } finally {
+      if (attempt.current === id) setLoading(false)
     }
-  }, [getTracker, setMeshVisible, t.calibration])
+  }
 
   // Handle click on calibration point (click mode only)
   function handlePointClick() {
@@ -469,7 +490,6 @@ export default function CalibrationPage() {
   }
 
   // Validation: auto-read prediction after a delay
-  const validationRunId = useRef(0)
 
   useEffect(() => {
     if (phase !== 'validating') return
@@ -532,7 +552,10 @@ export default function CalibrationPage() {
     tracker.showVideo(false)
     tracker.setLandmarkCallback(null)
     stopGazeCollection()
+    const id = attempt.current
     await tracker.saveCalibration()
+    if (id !== attempt.current) return
+    transferring.current = true
     setCalibratedAt(Date.now())
     setSessionState('countdown')
     navigate('/session', { replace: true })
@@ -552,6 +575,12 @@ export default function CalibrationPage() {
     setAccuracy(null)
     validationResults.current = []
     setPhase('calibrating')
+  }
+
+  function continueWithoutCamera() {
+    setEyeTracking(false)
+    setSessionState('countdown')
+    navigate('/session', { replace: true })
   }
 
   function handleCancel() {
@@ -590,12 +619,13 @@ export default function CalibrationPage() {
   // Mobile stub
   if (viewportTooSmall) {
     return (
-      <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-bg-canvas px-6">
+      <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center-safe overflow-y-auto bg-bg-canvas px-6 py-5">
         <h1 className="font-heading text-2xl font-bold text-text-bright">{t.calibration.smallScreenTitle}</h1>
         <p className="mt-4 max-w-sm text-center font-body text-sm font-light text-text-muted">
           {t.calibration.smallScreenMessage}
         </p>
-        <Button className="mt-6" onClick={() => navigate('/', { replace: true })}>
+        <Button className="mt-6" onClick={continueWithoutCamera}>{t.history.cameraOff}</Button>
+        <Button className="mt-2" variant="outline" onClick={handleCancel}>
           {t.calibration.backToHome}
         </Button>
       </div>
@@ -636,14 +666,15 @@ export default function CalibrationPage() {
 
       {/* Error screen */}
       {error ? (
-        <div className="fixed inset-0 flex flex-col items-center justify-center bg-bg-canvas px-6">
-          <p className="max-w-sm text-center font-body text-base font-light text-lotus">{error}</p>
-          <Button className="mt-6" onClick={handleCancel}>{t.calibration.backToHome}</Button>
+        <div className="fixed inset-0 flex flex-col items-center justify-center-safe overflow-y-auto bg-bg-canvas px-6 py-5">
+          <div className="max-w-md"><CameraHelp issue={error} retry={startTracker} /></div>
+          <Button className="mt-6" onClick={continueWithoutCamera}>{t.history.cameraOff}</Button>
+          <Button variant="outline" className="mt-2" onClick={handleCancel}>{t.calibration.backToHome}</Button>
         </div>
 
       /* Instructions */
       ) : phase === 'instructions' ? (
-        <div className="fixed inset-0 flex flex-col items-center justify-center bg-bg-canvas px-6">
+        <div className="fixed inset-0 flex flex-col items-center justify-center-safe overflow-y-auto bg-bg-canvas px-6 py-5">
           <h1 className="font-heading text-2xl font-bold text-text-bright">{t.calibration.title}</h1>
           <div className="mt-6 max-w-md space-y-4 text-center font-body text-sm font-light leading-relaxed text-text-muted">
             <p>{t.calibration.intro}</p>
@@ -667,13 +698,15 @@ export default function CalibrationPage() {
           </div>
           <div className="mt-8 flex gap-3">
             <Button variant="outline" onClick={handleCancel}>{t.common.cancel}</Button>
-            <Button size="lg" onClick={startTracker}>{t.calibration.begin}</Button>
+            <Button size="lg" disabled={loading} onClick={startTracker}>
+              {loading ? t.gaze.waiting : t.calibration.begin}
+            </Button>
           </div>
         </div>
 
       /* Results */
       ) : phase === 'results' && accuracy ? (
-        <div className="fixed inset-0 flex flex-col items-center justify-center bg-bg-canvas px-6">
+        <div className="fixed inset-0 flex flex-col items-center justify-center-safe overflow-y-auto bg-bg-canvas px-6 py-5">
           <h1 className="font-heading text-2xl font-bold text-text-bright">{t.calibration.complete}</h1>
           <div className="mt-6 space-y-2 text-center">
             {noData ? (
@@ -694,7 +727,7 @@ export default function CalibrationPage() {
             )}
             {level === 'excellent' && !noData && (
               <p className="mt-2 font-body text-xs font-light text-teal/70">
-                {t.calibration.adaptiveNote}
+                {selectedPattern.trajectory === 'fixation' ? t.gaze.still : t.calibration.adaptiveNote}
               </p>
             )}
             {level === 'sufficient' && !noData && (
@@ -710,6 +743,7 @@ export default function CalibrationPage() {
           </div>
           <div className="mt-8 flex gap-3">
             <Button variant="outline" onClick={handleRecalibrate}>{t.sessionSettings.recalibrate}</Button>
+            {noData && <Button onClick={continueWithoutCamera}>{t.history.cameraOff}</Button>}
             {!noData && <Button size="lg" onClick={handleContinue}>{t.calibration.continueToSession}</Button>}
           </div>
         </div>

@@ -1,3 +1,5 @@
+import { FacetHeart } from '@/shared/ui/FacetHeart'
+import { isAtlantis } from '@/shared/config/edition'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSessionStore } from '@/entities/session'
@@ -9,6 +11,7 @@ import { ContextualHint } from '@/shared/ui/contextual-hint'
 const HEART_COUNT = 5
 
 function HeartIcon({ filled, className }: { filled: boolean; className?: string }) {
+  if (isAtlantis) return <FacetHeart filled={filled} className={className} />
   return (
     <svg
       viewBox="0 0 24 24"
@@ -58,63 +61,67 @@ export default function ReflectionPage() {
   const displayRating = hoveredRating ?? rating
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-bg-deep px-6 py-12">
-      {/* Question */}
-      <p className="max-w-sm text-center font-display text-2xl text-text-bright">
-        {question}
-      </p>
+    <main className="grid h-dvh grid-rows-[minmax(0,1fr)_auto_1fr] justify-items-center overflow-y-auto bg-bg-deep p-6">
+      <div className="row-start-2 flex w-full max-w-sm flex-col items-center">
+        {/* Question */}
+        <h1 className="text-center font-display text-2xl text-balance text-text-bright sm:text-3xl">
+          {question}
+        </h1>
 
-      {/* Heart rating */}
-      <div className="mt-8 flex items-center gap-3">
-        {Array.from({ length: HEART_COUNT }, (_, i) => {
-          const value = i + 1
-          const isFilled = displayRating != null && value <= displayRating
-          return (
-            <button
-              key={value}
-              onClick={() => setRating(value)}
-              onMouseEnter={() => setHoveredRating(value)}
-              onMouseLeave={() => setHoveredRating(null)}
-              className={`cursor-pointer transition-all duration-200 ${
-                isFilled ? 'text-saffron scale-110' : 'text-saffron/40 hover:text-saffron/60'
-              }`}
-              aria-label={`${value}/5 — ${t.reflection.ratingLabels[i]}`}
-            >
-              <HeartIcon filled={isFilled} className="h-10 w-10" />
-            </button>
-          )
-        })}
+        {/* Heart rating */}
+        <div className="mt-8 flex items-center gap-1 sm:gap-3">
+          {Array.from({ length: HEART_COUNT }, (_, i) => {
+            const value = i + 1
+            const isFilled = displayRating != null && value <= displayRating
+            return (
+              <button
+                key={value}
+                onClick={() => setRating(value)}
+                onMouseEnter={() => setHoveredRating(value)}
+                onMouseLeave={() => setHoveredRating(null)}
+                aria-pressed={rating === value}
+                className={`grid size-12 cursor-pointer place-items-center transition-all duration-200 ${
+                  isFilled ? 'text-saffron scale-110' : 'text-saffron/40 hover:text-saffron/60'
+                }`}
+                aria-label={`${value}/5 — ${t.reflection.ratingLabels[i]}`}
+              >
+                <HeartIcon filled={isFilled} className="h-10 w-10" />
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Rating label */}
+        <p className="mt-2 h-6 font-body text-sm text-text-muted">
+          {rating != null ? t.reflection.ratingLabels[rating - 1] : ''}
+        </p>
+
+        {/* Note */}
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-label={t.reflection.notePlaceholder}
+          placeholder={t.reflection.notePlaceholder}
+          rows={2}
+          className="mt-4 w-full resize-none rounded-2xl border border-border-ornament bg-bg-surface/50 p-4 font-body text-base text-text-bright placeholder:text-text-dim focus:border-gold focus:outline-none"
+        />
+
+        {/* Actions */}
+        <div className="mt-6 flex items-center gap-4">
+          <button
+            onClick={handleSkip}
+            className="min-h-12 cursor-pointer text-sm text-text-muted transition-colors hover:text-text-bright"
+          >
+            {t.reflection.skip}
+          </button>
+          <Button className="h-12 rounded-full px-6 font-body font-bold tracking-normal" onClick={handleSave} disabled={rating == null}>
+            {t.reflection.save}
+          </Button>
+        </div>
       </div>
-
-      {/* Rating label */}
-      <p className="mt-2 h-6 font-body text-sm text-text-muted">
-        {rating != null ? t.reflection.ratingLabels[rating - 1] : ''}
-      </p>
-
-      {/* Note */}
-      <textarea
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder={t.reflection.notePlaceholder}
-        rows={2}
-        className="mt-4 w-full max-w-sm resize-none rounded-lg border border-border-ornament bg-bg-surface/50 px-3 py-2 font-body text-base text-text-bright placeholder:text-text-dim focus:border-gold/40 focus:outline-none"
-      />
-
-      {/* Actions */}
-      <div className="mt-6 flex items-center gap-4">
-        <button
-          onClick={handleSkip}
-          className="cursor-pointer font-body text-sm font-light text-text-dim transition-colors hover:text-text-muted"
-        >
-          {t.reflection.skip}
-        </button>
-        <Button className="h-12 rounded-full px-6" onClick={handleSave} disabled={rating == null}>
-          {t.reflection.save}
-        </Button>
+      <div className="row-start-3 min-h-28 self-start">
+        <ContextualHint id="hint_post_session" show position="inline" timeoutMs={3200} />
       </div>
-
-      {/* Hint: post-session discovery */}
-      <ContextualHint id="hint_post_session" show={true} position="top" timeoutMs={3200} />
-    </div>
+    </main>
   )
 }

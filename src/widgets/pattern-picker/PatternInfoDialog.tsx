@@ -25,12 +25,12 @@ export function PatternInfoDialog({ pattern, open, onOpenChange }: PatternInfoDi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto border-border-ornament bg-bg-mid">
-        <DialogHeader>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-3xl border-border-ornament bg-bg-mid">
+        <DialogHeader className="pr-6">
           {showDevanagari && pattern.nameDevanagari && (
             <p className="font-devanagari text-lg text-gold">{pattern.nameDevanagari}</p>
           )}
-          <DialogTitle className="font-heading text-xl text-text-bright">
+          <DialogTitle className="font-display text-2xl font-medium text-text-bright">
             {patternT.name}
           </DialogTitle>
           <DialogDescription className="font-body text-sm font-light text-text-muted">

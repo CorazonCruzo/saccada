@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { drawFlame, fitFlameScale, flameVisibility, paintFlame } from './drawFlame'
+import { drawFlame, fitFlameScale, flameVisibility, paintFlame as renderFlame } from './drawFlame'
 
 function makeFrame(width = 160, height = 272): ImageData {
   return { width, height, data: new Uint8ClampedArray(width * height * 4), colorSpace: 'srgb' }
@@ -17,7 +17,9 @@ function centerAt(frame: ImageData, row: number) {
   return moment / mass
 }
 
-describe('paintFlame', () => {
+describe.each([false, true])('paintFlame (flowing %s)', flowing => {
+  const paintFlame = (frame: ImageData, time: number) => renderFlame(frame, time, 1, flowing)
+
   it('reproduces a given instant without leaving traces of previous frames', () => {
     const frame = makeFrame()
     paintFlame(frame, 1)
@@ -113,7 +115,9 @@ describe('paintFlame', () => {
   })
 })
 
-describe('flameVisibility', () => {
+describe.each([false, true])('flameVisibility (flowing %s)', flowing => {
+  const paintFlame = (frame: ImageData, time: number, visibility: number) => renderFlame(frame, time, visibility, flowing)
+
   it('lets the tip recede before the foot and leaves no residual pixels', () => {
     const frame = makeFrame()
     const alpha = (row: number) => frame.data[4 * (row * frame.width + frame.width / 2) + 3]
@@ -135,6 +139,19 @@ describe('flameVisibility', () => {
       expect(flameVisibility(2000, closed)).toBe(closed ? 0 : 1)
     }
   })
+})
+
+it('keeps the split tip inside the texture during strong drafts', () => {
+  const frame = makeFrame()
+  for (const t of [19.3, 20.6, 26.9, 89.85, 89.875, 89.9]) {
+    renderFlame(frame, t, 1, true)
+    let edge = 0
+    for (let row = 0; row < frame.height; row++) {
+      const start = row * frame.width
+      edge = Math.max(edge, frame.data[start * 4 + 3], frame.data[(start + frame.width) * 4 - 1])
+    }
+    expect(edge).toBeLessThan(4)
+  }
 })
 
 describe('drawFlame', () => {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { isPracticeScene } from '@/entities/pattern'
 import { useSessionStore } from '@/entities/session'
+import { isAtlantis } from '@/shared/config/edition'
 import { SessionPlayer } from '@/widgets/session-player'
 
 /** Play the selected practice silently, only while the preview is on screen. */
@@ -16,6 +18,8 @@ export function GazePath({ paused }: { paused: boolean }) {
     return () => observer.disconnect()
   }, [])
 
+  const thumbnail = isAtlantis ? 'zen' : selectedPattern.thumbnailBackground
+
   return (
     <div className="gaze-path" ref={ref} aria-hidden="true">
       <SessionPlayer
@@ -23,7 +27,7 @@ export function GazePath({ paused }: { paused: boolean }) {
         isPlaying={visible && !paused}
         speed={speed}
         visualScale={visualScale}
-        backgroundPattern={backgroundPattern}
+        backgroundPattern={isPracticeScene(backgroundPattern) ? thumbnail : backgroundPattern}
         backgroundRotation={backgroundRotation}
       />
     </div>

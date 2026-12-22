@@ -1,40 +1,94 @@
+import { FireSelector } from '@/features/animation'
 import { useState } from 'react'
-import { Play, SlidersHorizontal, ScanEye } from 'lucide-react'
-import { GazePath } from './GazePath'
+import { Link, useSearchParams } from 'react-router-dom'
+import { AudioLines, ChevronRight, ScanEye, Camera, Bell, Clock3, Headphones, Play, SlidersHorizontal, VolumeX } from 'lucide-react'
+import { allPatterns } from '@/entities/pattern'
 import { useSessionStore } from '@/entities/session'
 import { PatternPicker } from '@/widgets/pattern-picker'
 import { useStartSession } from '@/pages/pre-session/useStartSession'
 import { PreSessionDialog } from '@/pages/pre-session/PreSessionPage'
 import { useTranslation } from '@/shared/lib/i18n'
 import { practiceDuration } from '@/shared/lib/format'
+import { isAtlantis } from '@/shared/config/edition'
+import { PracticeDial } from './PracticeDial'
 
 export default function HomePage() {
-  const { selectedPattern, selectPattern, sessionDuration, sensitivityDismissed } = useSessionStore()
-  const [dialog, setDialog] = useState<'start' | 'settings' | 'preview' | null>(null)
-  const { t, tp, locale } = useTranslation()
+  const { selectedPattern, fireStyle, selectPattern, sessionDuration, sensitivityDismissed, eyeTrackingEnabled, soundEnabled, bellsOnly } = useSessionStore()
+  const [params, setParams] = useSearchParams()
+  const [dialog, setDialog] = useState<'start' | 'settings' | 'preview' | null>(() => params.has('camera') ? 'settings' : null)
+  const { t, tp, locale, showDevanagari } = useTranslation()
   const startSession = useStartSession()
   const pattern = tp(selectedPattern.id)
+  const sanskrit = showDevanagari && selectedPattern.nameDevanagari && (
+    <span lang="sa" className="font-devanagari">{selectedPattern.nameDevanagari}</span>
+  )
+  const SoundIcon = !soundEnabled ? VolumeX : bellsOnly ? Bell : selectedPattern.requiresHeadphones ? Headphones : AudioLines
+  const soundLabel = bellsOnly ? t.sessionSettings.bellsOnly : t.audioMode[selectedPattern.audioConfig.mode]
+  const index = allPatterns.findIndex(p => p.id === selectedPattern.id)
 
   return (
     <main>
-      <PatternPicker onSelect={(p) => { selectPattern(p); setDialog('settings') }} />
-      <section className="quick-practice" aria-label={t.home.quickStart}>
-        <button className="hero-preview" aria-label={t.home.preview + ' · ' + t.trajectory[selectedPattern.trajectory]}
-          onClick={() => setDialog('preview')}>
-          <GazePath paused={dialog !== null} />
-          <span><ScanEye size={16} />{t.home.preview}</span>
-        </button>
+      <section className="quick-practice" data-motion={selectedPattern.trajectory}
+        data-fire={isAtlantis && selectedPattern.visual === 'flame' ? fireStyle : undefined}
+        data-visual={selectedPattern.visual} data-pattern={isAtlantis ? selectedPattern.id : undefined} aria-label={t.home.quickStart}>
+        <div className="quick-copy" aria-live="polite" aria-atomic="true">
+          <p className="eyebrow">
+            <span>{String(index + 1).padStart(2, '0')} <span>/ {allPatterns.length}</span></span>
+            {t.categories[selectedPattern.category]}
+            {isAtlantis && sanskrit}
+          </p>
+          <h1 className="quick-name" data-length={pattern.name.length > 11 ? 'long' : pattern.name.length > 7 ? 'medium' : 'short'}>
+            {pattern.name}
+            {!isAtlantis && sanskrit}
+          </h1>
+          {isAtlantis && selectedPattern.visual === 'flame' ? <FireSelector /> :
+            <p className="quick-description">{pattern.description.split(/[.!?。।！？]/, 1)[0]}</p>}
+          <div className="quick-meta">
+            <span><Clock3 />{practiceDuration(sessionDuration, locale)}</span>
+            {eyeTrackingEnabled && <span><Camera />{t.sessionSettings.eyeTracking}</span>}
+            <span><SoundIcon />{soundEnabled ? soundLabel : t.sessionSettings.sound}</span>
+            {isAtlantis && selectedPattern.visual === 'bindu' && <FireSelector />}
+          </div>
+        </div>
         <div className="quick-controls">
-          <button className="tune" aria-label={t.sessionSettings.title} title={t.sessionSettings.title}
-            onClick={() => setDialog('settings')}><SlidersHorizontal size={18} /></button>
-          <div className="quick-name">{pattern.name} <span>· {practiceDuration(sessionDuration, locale)}</span></div>
           <button className="start" onClick={() => sensitivityDismissed ? startSession() : setDialog('start')}>
-            <Play size={15} fill="currentColor" />{t.sessionSettings.beginSession}
+            {isAtlantis ? (
+              <svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M2 2L18 11 2 20Z" strokeWidth="1.5" />
+                <path d="M6 8L11 11 6 14Z" fill="currentColor" />
+              </svg>
+            ) : <Play size={16} fill="currentColor" />}
+            {t.sessionSettings.beginSession}
+          </button>
+          <button className="tune" aria-label={t.sessionSettings.title} title={t.sessionSettings.title}
+            onClick={() => setDialog('settings')}>
+            {isAtlantis ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M1 7H6L9 4 12 7 9 10 6 7M12 7H23M1 17H12L15 14 18 17 15 20 12 17M18 17H23" />
+              </svg>
+            ) : <SlidersHorizontal size={20} />}
           </button>
         </div>
+        {isAtlantis && (
+          <Link to="/onboarding?gaze" className="gaze-invite">
+            <ScanEye size={19} />
+            {t.gaze.link}
+            <span>{selectedPattern.trajectory === 'fixation' ? t.gaze.demo : t.gaze.title}</span>
+            <ChevronRight size={15} />
+          </Link>
+        )}
+        <PracticeDial index={index} paused={dialog !== null} onPreview={() => setDialog('preview')} />
       </section>
+      <PatternPicker onSelect={p => { selectPattern(p); setDialog('settings') }} />
       {dialog && <PreSessionDialog initialStep={dialog}
-        onOpenChange={open => { if (!open) setDialog(null) }} />}
+        onOpenChange={open => {
+          if (open) return
+          setDialog(null)
+          if (params.has('camera')) {
+            params.delete('camera')
+            setParams(params, { replace: true })
+          }
+        }} />}
     </main>
   )
 }

@@ -66,22 +66,29 @@ function noise(x: number, y: number) {
 }
 
 /** Render the cool vapour, luminous gas and surrounding amber glow. */
-export function paintFlame(frame: ImageData, time: number, visibility = 1) {
+export function paintFlame(frame: ImageData, time: number, visibility = 1, flowing = false) {
   lattice ??= Float32Array.from({ length: 256 * 256 }, (_, i) => sample(i))
   const { width, height, data } = frame
   const step = WIDTH / width
   const draft = air(time * 1.17)
   const fuel = burn(time)
+  // Alternate still air and a passing current, with no periodic flicker.
+  const breeze = flowing ? smooth((.74 * air(time * .68 + 173) + .26 * air(time * 1.6 + 3) + .2) / .71) : 0
   const stretch = flameStretch(visibility)
   const length = (109 + 9 * fuel + 5 * air(time * 2.1 + 20)
     + 2.8 * air(time * 5.3 + 71) - 5 * draft * draft) * stretch
   const heat = (.96 + .22 * fuel + .05 * air(time * 3.7)) * (.38 + .62 * visibility)
-  const flow = time * 2.58 + .26 * air(time * 1.6 + 33)
+  const flow = time * (flowing ? 3.64 : 2.58) + .26 * air(time * 1.6 + 33)
   // Stretch only the last part of the plume. A longer tongue draws out
   // into a filament, while a receding one rolls into a softer cap.
   const pull = Math.tanh(1.65 * air(time * 2.8 + 137) + .68 * air(time * 5.7 + 86))
-  const reach = Math.min((.12 * pull - .016) * visibility, HEIGHT / length - 1)
+  const reach = Math.min((.12 * pull - .016 + breeze * (.06 * pull + .046)) * visibility, HEIGHT / length - 1)
   const taper = .34 * pull + .36 * air(time * 3.3 + 102)
+  // A disturbance gathers at the shoulder before stretching out into the tip.
+  // Sample the same parcel of air at successively greater heights.
+  const draftTime = time * 4.35 + .32 * air(time * 1.75 + 83)
+  const updraft = flowing ? air(draftTime + 47) : 0
+  const flick = flowing ? air(time * 8.3 + 112) : 0
   data.fill(0)
 
   for (let row = 0; row < height; row++) {
@@ -99,16 +106,30 @@ export function paintFlame(frame: ImageData, time: number, visibility = 1) {
     const gust = time - (altitude - .6) * .72
     const ripple = gust * 6.2 + 184
     const curlOffset = tip * (11 * air(gust * 3.6 + 156) + 8 * tip * air(ripple))
-    const center = stretch * (h * (h * bend + 6.8 * twist + 1.3 * air(t * 9.3)) + curlOffset)
+    const rising = flowing ? smooth((h - .28) / .65) * visibility : 0
+    const wave = flowing ? air(draftTime - h * 2.55 + 47) : 0
+    const shear = flowing ? air(draftTime * 1.81 - h * 4.9 + 217) : 0
+    const lobe = rising * (wave + .4 * shear)
+    const sway = h * (h * bend + 6.8 * twist + 1.3 * air(t * 9.3)) + curlOffset
+    const offset = stretch * (flowing
+      ? (.79 + .34 * breeze) * sway + (5.1 + 8 * breeze) * lobe + 4 * tip * shear
+      : sway)
     const widthNoise = 1 + .08 * fuel + .048 * air(t * 5.8 + 23) + .06 * h * air(t * 10)
     const pinch = 1 + .56 * tip * air(ripple + .42)
     const radius = 24 * Math.sqrt(1 - Math.exp(-h * 8)) * (1 - h) ** (.88 + tip * taper)
       * widthNoise * pinch
+      * (flowing ? .91 + .11 * h + (.28 + .33 * breeze) * lobe - .11 * rising * updraft : 1)
       * (1 - .36 * smooth((h - .43) / .52)) * (.57 + .43 * visibility)
-    const soft = 1.15 + h * h * 1.55
+    // The strongest drafts should bend back into the plume before it
+    // reaches the edge of the texture, even in a long, silent preview.
+    const limit = WIDTH / 2 - radius - 13
+    const center = flowing && Math.abs(offset) > limit
+      ? Math.sign(offset) * (limit + 6 * Math.tanh((Math.abs(offset) - limit) / 6))
+      : offset
+    const soft = flowing ? .94 + .9 * h * h + 1.55 * tip : 1.15 + h * h * 1.55
     const lift = smooth(h / .15)
     const topFade = smooth((1 - h) / .095)
-    const pocketHeight = .255 + .055 * air(t * 3.6 + 7)
+    const pocketHeight = .255 + .055 * air(t * 3.6 + 7) + (flowing ? .035 - .026 * fuel : 0)
     const shift = .2 * air(t * 2.2 + 30) + .1 * air(t * 5 + 15)
     const hotBand = bell((h - .47) / .34)
     const turn = air(t * 2.9 + 18)
@@ -123,6 +144,13 @@ export function paintFlame(frame: ImageData, time: number, visibility = 1) {
     const hotFloor = .5 * hotBand * visibility
     const distortion = lift * (.38 + .62 * smooth((1 - h) / .43))
     const fold = .46 * turn + .31 * twist
+    // The sides are lit independently. The leeward edge stays translucent
+    // and trails the gas, so the brightest filament can escape off-axis.
+    const plume = rising * (.39 * curlOffset / 14 + .38 * wave + .26 * flick)
+    const ember = flowing ? .5 + .5 * air(draftTime * 1.17 - h * 3.8 + 43) : 0
+    // In a cross-current a thin sheet peels away from just one shoulder.
+    const separation = rising * smooth((Math.abs(wave - .46 * shear) - .32) * 2)
+    const wisp = Math.sign(.46 * shear - wave) * (radius - .9 + 4.8 * separation)
     const first = Math.max(0, Math.floor((center - radius - 13) / step + width / 2))
     const end = Math.min(width, Math.ceil((center + radius + 13) / step + width / 2))
 
@@ -134,13 +162,14 @@ export function paintFlame(frame: ImageData, time: number, visibility = 1) {
       const curl = noise(dx * .16 + wind * .8 + 31, drift - .023 * dx)
       const fine = noise(dx * .33 + 1.3 * curl + wind, trace + .17 * wind)
       const eddy = wind * .64 + curl * .28 + fine * .08
-      const depth = radius - Math.abs(dx) + distortion * (wind * 1.75 + curl * .73 + fine * .3)
-      const haze = edgeGlow * bell(depth / 5.6)
+      const rimDrift = flowing ? (wind + .56 * curl) * (1.9 * rising - .52) * lift : 0
+      const depth = radius - Math.abs(dx) + distortion * (wind * 1.75 + curl * .73 + fine * .3) + rimDrift
+      const haze = edgeGlow * bell(depth / 5.6) * (flowing ? .64 + .18 * wind : 1)
       // On the way out, the tip thins first. A few brighter strands and
       // the blue foot linger. The same currents shape the returning light.
       const opacity = visibility === 1 ? 1 : smooth(visibility * (2.7 - 1.5 * h + .65 * eddy))
       const i = 4 * (row * width + col)
-      if (depth < -4) {
+      if (depth < -4 && !separation) {
         if (haze * opacity >= .002) {
           data[i] = 255
           data[i + 1] = 69
@@ -163,11 +192,24 @@ export function paintFlame(frame: ImageData, time: number, visibility = 1) {
       const veil = smooth((heightInFlow - .055) / .235) * (1 - .91 * dark)
       const foldDistance = side + .38 * eddy - fold
       const shade = bell((foldDistance - .55 * curl) / .29) * lift
-      const gold = edge * topFade * veil * (1 - .06 * shade)
+      // A luminous sheet seen through its curved edge has a longer
+      // optical path. Let the thinner regions show the surrounding air.
+      const thickness = flowing ? smooth(.44 + depth * .17 + .16 * wind + .24 * lobe) : 1
+      const ribbon = flowing ? bell((side - plume + .55 * eddy - .3 * shear) / .25) : 0
+      const sheet = flowing ? .65 + .35 * thickness - .28 * rising * (1 - ribbon) : 1
+      const fringe = separation > 0
+        ? separation * bell((dx - wisp - wind) / (1.55 + .39 * curl)) * topFade * .73
+        : 0
+      const gold = edge * topFade * veil * (1 - .06 * shade) * sheet + fringe
       const strand = bell((side - hotCenter - eddy * .43) / .47)
       const temperature = heat * (.44 + .34 * hotBand + .23 * strand)
         * (1 + .32 * eddy + .14 * curl + .06 * fine - .26 * shade)
-      const hot = (temperature + hotFloor * (1 - temperature)) * veil * smooth(depth / 5) * topFade
+      const energy = flowing
+        ? temperature * (1 + .18 * ember + .035 * flick - .27 * shade)
+          + ribbon * (.10 + .21 * rising) + .17 * lobe
+        : temperature
+      const opticalDepth = flowing ? thickness * smooth((depth + .8) / 5.8) : smooth(depth / 5)
+      const hot = (energy + hotFloor * (1 - energy)) * veil * opticalDepth * topFade + .48 * fringe
       const alpha = Math.min(1, rim + pocket + haze + gold + .8 * hot)
       if (alpha * opacity < .002) continue
       const light = Math.max(0, hot - undertone)
@@ -176,7 +218,13 @@ export function paintFlame(frame: ImageData, time: number, visibility = 1) {
         + 126 * hot * (1 - gold) + 147 * rim + 21 * pocket) / alpha
       data[i + 2] = (gold * (18 + 222 * smooth((light - .14) / 1.12)) + 5 * haze
         + 255 * rim + 50 * pocket) / alpha
-      data[i + 3] = 255 * alpha * opacity
+      if (flowing) {
+        // Blue from the base meets amber along a very thin, hotter lip.
+        const lip = smooth((depth + .75) / 1.65) * (1 - smooth(depth / 4.2)) * lift
+        data[i + 1] += 23 * lip * (1 - tip) + 11 * rim
+        data[i + 2] += 17 * rim - 9 * light
+      }
+      data[i + 3] = 255 * alpha * opacity * (flowing ? 1 - .45 * pocket : 1)
     }
   }
 }
@@ -191,6 +239,7 @@ export function drawFlame(
   time: number,
   scale = 1,
   visibility = 1,
+  flowing = false,
 ) {
   if (visibility <= 0) return
   if (!buffer) {
@@ -201,7 +250,7 @@ export function drawFlame(
     if (!surface) return
     buffer = { ctx: surface, frame: surface.createImageData(canvas.width, canvas.height) }
   }
-  paintFlame(buffer.frame, time, visibility)
+  paintFlame(buffer.frame, time, visibility, flowing)
   buffer.ctx.putImageData(buffer.frame, 0, 0)
 
   ctx.save()

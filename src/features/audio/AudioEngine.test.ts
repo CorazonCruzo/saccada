@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { AudioEngine } from './AudioEngine'
 import type { AudioConfig } from '@/entities/pattern'
+import { allPatterns, trataka } from '@/entities/pattern'
 
 // ── WebAudio mock ────────────────────────────────────────
 
@@ -19,6 +20,7 @@ function createMockOscillator() {
     type: 'sine' as OscillatorType,
     frequency: createMockParam(440),
     detune: createMockParam(0),
+    setPeriodicWave: vi.fn(),
     connect: vi.fn(),
     disconnect: vi.fn(),
     start: vi.fn(),
@@ -62,6 +64,7 @@ function createMockContext() {
     resume: vi.fn().mockResolvedValue(undefined),
     close: vi.fn().mockResolvedValue(undefined),
     createOscillator: vi.fn(() => createMockOscillator()),
+    createPeriodicWave: vi.fn(() => ({})),
     createGain: vi.fn(() => createMockGain()),
     createStereoPanner: vi.fn(() => createMockPanner()),
     createBuffer: vi.fn((_channels: number, length: number, sampleRate: number) => ({
@@ -205,14 +208,19 @@ describe('AudioEngine', () => {
       }
       const engine = new AudioEngine()
       engine.start(droneWithSub)
-      // 4 intervals + 1 LFO = 5 createGain calls (4 for intervals + 1 for LFO)
       const gains = mockCtx.createGain.mock.results.map(r => r.value)
-      // Last interval is 0.5 (sub-octave), corresponding gain is gains[3]
-      // gains[0..3] are interval gains, gains[4] is LFO gain, gains[5] is master (from init)
-      // Actually, master gain is created first via init(), so gains order is:
-      // [master, interval0, interval1, interval2, interval3, lfoGain]
-      // interval3 corresponds to 0.5 interval
-      expect(gains[4].gain.value).toBe(0.3) // sub-octave quieter
+      // Master, summed voices, then four interval gains.
+      expect(gains[5].gain.value).toBeLessThan(gains[2].gain.value)
+    })
+
+    it('keeps modulation upstream of the mute and pause envelope', () => {
+      const engine = new AudioEngine()
+      engine.start(drone)
+      const [master, voices, ...nodes] = mockCtx.createGain.mock.results.map(r => r.value)
+      const mod = nodes.at(-1)
+      expect(mod.connect).toHaveBeenCalledWith(voices.gain)
+      expect(voices.connect).toHaveBeenCalledWith(master)
+      expect(mod.gain.value).toBeLessThan(voices.gain.value)
     })
   })
 
@@ -262,7 +270,7 @@ describe('AudioEngine', () => {
     it('noise gain matches config level', () => {
       const engine = new AudioEngine()
       engine.start(droneWithNoise)
-      // Gains: master, drone0, drone1, ampLFO, noiseGain
+      // Gains: master, voices, drone0, drone1, ampLFO, noiseGain
       const allGains = mockCtx.createGain.mock.results.map(r => r.value)
       const noiseGain = allGains[allGains.length - 1]
       expect(noiseGain.gain.value).toBe(0.03)
@@ -277,10 +285,11 @@ describe('AudioEngine', () => {
       expect(mockCtx.createOscillator).toHaveBeenCalledTimes(4)
       // Pitch LFO gains: one per drone oscillator = 2
       const allGains = mockCtx.createGain.mock.results.map(r => r.value)
-      // Last 2 gains should be pitch LFO gains with value = 3 (pitchLFO range)
-      const pitchLfoGains = allGains.slice(-2)
-      expect(pitchLfoGains[0].gain.value).toBe(3)
-      expect(pitchLfoGains[1].gain.value).toBe(3)
+      const depth = allGains.filter(g => g.gain.value === droneWithPitchLFO.pitchLFO)
+      expect(depth).toHaveLength(2)
+      depth.forEach((gain, i) => {
+        expect(gain.connect).toHaveBeenCalledWith(mockCtx.createOscillator.mock.results[i].value.frequency)
+      })
     })
   })
 
@@ -303,13 +312,13 @@ describe('AudioEngine', () => {
       expect(oscs[2].frequency.value).toBe(65)
     })
 
-    it('sub-bass gain is ~-20dB (0.1)', () => {
+    it('keeps the octave below the lead voice', () => {
       const engine = new AudioEngine()
       engine.start(rhythmicWithSubBass)
       // Gains: master, oscGain, lfoGain, subGain
       const allGains = mockCtx.createGain.mock.results.map(r => r.value)
       const subGain = allGains[allGains.length - 1]
-      expect(subGain.gain.value).toBe(0.1)
+      expect(subGain.gain.value).toBeLessThan(allGains[1].gain.value)
     })
   })
 
@@ -319,9 +328,9 @@ describe('AudioEngine', () => {
       engine.start(rhythmicWithPitchBend)
       const osc = mockCtx.createOscillator.mock.results[0].value
       engine.setPitchBend(0.5)
-      // 432 + 0.5 * 15 = 439.5
+      // Moving down on the canvas lowers the pitch.
       expect(osc.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(
-        439.5,
+        424.5,
         expect.any(Number),
       )
     })
@@ -409,16 +418,16 @@ describe('AudioEngine', () => {
       expect(mockCtx.createOscillator).toHaveBeenCalledTimes(10)
     })
 
-    it('open: first oscillator frequency is 420Hz', () => {
+    it('open: first oscillator is a fifth above the closing bell', () => {
       const engine = new AudioEngine()
       engine.init()
       mockCtx.createOscillator.mockClear()
       engine.strikePhaseTransition('open')
       const osc = mockCtx.createOscillator.mock.results[0].value
-      expect(osc.frequency.value).toBe(420)
+      expect(osc.frequency.value).toBe(540)
     })
 
-    it('close bell gain is fixed at 1.8 (volume-independent, masterGain handles volume)', () => {
+    it('close bell has a gentle attack independent of master volume', () => {
       const engine = new AudioEngine()
       engine.init()
       engine.setVolume(0.8)
@@ -426,10 +435,11 @@ describe('AudioEngine', () => {
       engine.strikePhaseTransition('close')
       const bellGain = mockCtx.createGain.mock.results[0].value
       const rampCall = bellGain.gain.linearRampToValueAtTime.mock.calls[0]
-      expect(rampCall[0]).toBeCloseTo(1.8)
+      expect(rampCall[0]).toBeCloseTo(0.09)
+      expect(rampCall[1]).toBeGreaterThan(0.05)
     })
 
-    it('open bell gain is fixed at 1.3 (volume-independent)', () => {
+    it('double chime starts softer than the single chime', () => {
       const engine = new AudioEngine()
       engine.init()
       engine.setVolume(0.8)
@@ -437,7 +447,7 @@ describe('AudioEngine', () => {
       engine.strikePhaseTransition('open')
       const bellGain = mockCtx.createGain.mock.results[0].value
       const rampCall = bellGain.gain.linearRampToValueAtTime.mock.calls[0]
-      expect(rampCall[0]).toBeCloseTo(1.3)
+      expect(rampCall[0]).toBeCloseTo(0.065)
     })
 
     it('bell gain does not change with volume (masterGain handles it)', () => {
@@ -448,7 +458,7 @@ describe('AudioEngine', () => {
       engine.strikePhaseTransition('close')
       const bellGain = mockCtx.createGain.mock.results[0].value
       const rampCall = bellGain.gain.linearRampToValueAtTime.mock.calls[0]
-      expect(rampCall[0]).toBeCloseTo(1.8)
+      expect(rampCall[0]).toBeCloseTo(0.09)
     })
 
     it('no-op when context not initialized', () => {
@@ -460,6 +470,28 @@ describe('AudioEngine', () => {
   })
 
   describe('stop / cleanup', () => {
+    it('keeps silence between phase cues in bells-only mode', () => {
+      const engine = new AudioEngine()
+      engine.start(trataka.audioConfig, true)
+      expect(mockCtx.createBufferSource).not.toHaveBeenCalled()
+      expect(mockCtx.createOscillator).not.toHaveBeenCalled()
+      engine.strikePhaseTransition('close')
+      expect(mockCtx.createOscillator.mock.results[0].value.frequency.value).toBeCloseTo(293.66)
+    })
+
+    it.each(allPatterns)('stops every sustained source for $id', pattern => {
+      const engine = new AudioEngine()
+      engine.start(pattern.audioConfig)
+      engine.setPan(.5)
+      engine.setPitchBend(-.5)
+      engine.setPulseSpeed(1.5)
+      engine.stop()
+      vi.advanceTimersByTime(400)
+      for (const source of [...mockCtx.createOscillator.mock.results, ...mockCtx.createBufferSource.mock.results]) {
+        expect(source.value.stop).toHaveBeenCalled()
+      }
+    })
+
     it('stop fades out then disconnects after timeout', () => {
       const engine = new AudioEngine()
       engine.start(bilateral)
@@ -470,6 +502,19 @@ describe('AudioEngine', () => {
       vi.advanceTimersByTime(400)
       expect(osc.stop).toHaveBeenCalled()
       expect(osc.disconnect).toHaveBeenCalled()
+    })
+
+    it('does not silence a new practice or leak the previous second bell into it', () => {
+      const engine = new AudioEngine()
+      engine.start(drone)
+      engine.strikePhaseTransition('open')
+      engine.stop()
+      engine.start(bilateral)
+      const active = mockCtx.createOscillator.mock.results.at(-1)!.value
+      const count = mockCtx.createOscillator.mock.calls.length
+      vi.advanceTimersByTime(500)
+      expect(active.stop).not.toHaveBeenCalled()
+      expect(mockCtx.createOscillator).toHaveBeenCalledTimes(count)
     })
 
     it('mode switch stops previous nodes', () => {

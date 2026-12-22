@@ -72,8 +72,8 @@
 
 @theme {
   --font-heading: "Rajdhani", "Noto Sans JP", sans-serif;
-  --font-display: var(--font-heading);
-  --font-body: "Nunito Sans Variable", "Noto Sans JP", sans-serif;
+  --font-display: "Cormorant Garamond Variable", Georgia, serif;
+  --font-body: "Manrope Variable", "Noto Sans JP", sans-serif;
   --font-devanagari: "Noto Sans Devanagari Variable", sans-serif;
 }
 
@@ -105,24 +105,24 @@
 
 .dark {
   color-scheme: dark;
-  --saccada-bg-deep: #0e0a1a;
-  --saccada-bg-mid: #1a1035;
-  --saccada-bg-surface: #231a42;
-  --saccada-bg-canvas: #1a1035;
-  --saccada-saffron: #c4956a;
-  --saccada-turmeric: #e8a838;
-  --saccada-gold: #d1a375;
-  --saccada-teal: #2ec4b6;
-  --saccada-lotus: #f16ba7;
-  --saccada-indigo: #a294ff;
-  --saccada-text-bright: #f0e6d3;
-  --saccada-text-muted: #b2a5c5;
-  --saccada-text-dim: #9b8eb0;
-  --saccada-border-ornament: #352856;
+  --saccada-bg-deep: #090b15;
+  --saccada-bg-mid: #121525;
+  --saccada-bg-surface: #1e2337;
+  --saccada-bg-canvas: #0f1024;
+  --saccada-saffron: #edc991;
+  --saccada-turmeric: #efb967;
+  --saccada-gold: #dfbb82;
+  --saccada-teal: #84d6d8;
+  --saccada-lotus: #eb91a6;
+  --saccada-indigo: #a4baff;
+  --saccada-text-bright: #f6efe3;
+  --saccada-text-muted: #b8bed1;
+  --saccada-text-dim: #939db8;
+  --saccada-border-ornament: #2d3042;
   --saccada-mandala-ring1: #c4956a;
-  --saccada-mandala-ring2: #e8a838;
-  --primary-foreground: #0e0a1a;
-  --input: #4c3b71;
+  --saccada-mandala-ring2: #efb967;
+  --primary-foreground: #090b15;
+  --input: #404962;
 }
 
 :root {

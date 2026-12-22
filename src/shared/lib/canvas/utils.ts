@@ -1,10 +1,11 @@
-/** Set up a canvas for HiDPI rendering. Returns the CSS size used. */
+/** Keep logical coordinates in CSS pixels even when the backing buffer is capped. */
 export function setupCanvas(
   canvas: HTMLCanvasElement,
   width: number,
   height: number,
+  maxDpr = Infinity,
 ): { dpr: number } {
-  const dpr = window.devicePixelRatio || 1
+  const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
   canvas.width = width * dpr
   canvas.height = height * dpr
   canvas.style.width = `${width}px`

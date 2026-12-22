@@ -25,7 +25,9 @@ const CALIBRATION_STORAGE_KEY = 'saccada-calibration-data'
 const EMA_ALPHA = 0.3
 
 export class GazePipeline {
-  private faceLandmarker: any = null // FaceLandmarker (lazy-loaded type)
+  private faceLandmarker: import('@mediapipe/tasks-vision').FaceLandmarker | null = null
+  private initializing: Promise<void> | null = null
+  private generation = 0
   private calibration: CalibrationSystem
   private videoElement: HTMLVideoElement | null = null
   private stream: MediaStream | null = null
@@ -51,20 +53,14 @@ export class GazePipeline {
    */
   async start(onGaze: GazeCallback): Promise<void> {
     this.callback = onGaze
-
-    if (this.ready) {
-      // Resume after sleep
-      if (!this.cameraLive) {
-        await this.acquireCamera()
-      }
-      this.running = true
-      this.startProcessingLoop()
-      return
+    const generation = ++this.generation
+    if (!this.faceLandmarker) {
+      this.initializing ??= this.initMediaPipe().finally(() => { this.initializing = null })
+      await this.initializing
     }
-
-    // First-time initialization
-    await this.initMediaPipe()
-    await this.acquireCamera()
+    if (generation !== this.generation) return
+    if (!this.cameraLive) await this.acquireCamera(generation)
+    if (generation !== this.generation) return
     this.startTime = performance.now()
     this.ready = true
     this.running = true
@@ -179,6 +175,8 @@ export class GazePipeline {
    * Pipeline stays initialized for quick resume.
    */
   sleep(): void {
+    this.generation++
+    this.cachedLandmarks = null
     this.running = false
     this.callback = null
     if (this.rafId) {
@@ -193,6 +191,7 @@ export class GazePipeline {
    * Hard cleanup. After this, pipeline cannot be restarted.
    */
   destroy(): void {
+    this.generation++
     this.running = false
     this.ready = false
     this.callback = null
@@ -221,26 +220,41 @@ export class GazePipeline {
 
   private async initMediaPipe(): Promise<void> {
     const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision')
-    const filesetResolver = await FilesetResolver.forVisionTasks(
-      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm',
-    )
-    this.faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
-      baseOptions: {
-        modelAssetPath:
-          'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
-        delegate: 'GPU',
-      },
+    const wasm = import.meta.env.MODE === 'portable'
+      ? 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm'
+      : '/mediapipe/vision/wasm'
+    const fileset = await FilesetResolver.forVisionTasks(wasm)
+    const modelAssetPath = import.meta.env.VITE_LOCAL_FACE_MODEL
+      ? '/mediapipe/vision/face_landmarker.task'
+      : 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+    const create = (delegate: 'CPU' | 'GPU') => FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath, delegate },
       runningMode: 'VIDEO',
       numFaces: 1,
       outputFaceBlendshapes: false,
       outputFacialTransformationMatrixes: false,
     })
+    // WebGL can be unavailable in a privacy-focused browser.
+    if (document.createElement('canvas').getContext('webgl2')) {
+      try {
+        this.faceLandmarker = await create('GPU')
+        return
+      } catch {
+        // A WebGL context alone does not guarantee a usable GPU delegate.
+      }
+    }
+    this.faceLandmarker = await create('CPU')
   }
 
-  private async acquireCamera(): Promise<void> {
+  private async acquireCamera(generation: number): Promise<void> {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false,
     })
+    if (generation !== this.generation) {
+      stream.getTracks().forEach(track => track.stop())
+      return
+    }
     this.stream = stream
 
     if (!this.videoElement) {
@@ -254,15 +268,15 @@ export class GazePipeline {
       document.body.appendChild(this.videoElement)
     }
 
+    this.videoElement.muted = true
     this.videoElement.srcObject = stream
-
-    // Wait for first frame
-    if (!this.videoElement.videoWidth) {
-      await new Promise<void>((resolve) => {
-        this.videoElement!.addEventListener('loadeddata', () => resolve(), { once: true })
-      })
+    try {
+      await this.videoElement.play()
+      if (generation === this.generation) this.cameraLive = true
+    } catch (error) {
+      if (this.stream === stream) this.stopCameraTracks()
+      throw error
     }
-    this.cameraLive = true
   }
 
   private stopCameraTracks(): void {
@@ -270,6 +284,7 @@ export class GazePipeline {
       for (const track of this.stream.getTracks()) {
         track.stop()
       }
+      if (this.videoElement) this.videoElement.srcObject = null
       this.stream = null
     }
     this.cameraLive = false

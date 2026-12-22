@@ -1,84 +1,71 @@
-import { useNavigate } from 'react-router-dom'
+import { Check, Moon, Sun, SunMoon } from 'lucide-react'
 import { useTranslation, useLocaleStore, locales, localeNames } from '@/shared/lib/i18n'
-import type { Locale } from '@/shared/lib/i18n'
-import { useThemeStore } from '@/shared/lib/theme'
-import type { ThemeMode } from '@/shared/lib/theme'
+import { useThemeStore, type ThemeMode } from '@/shared/lib/theme'
 import { Button } from '@/shared/ui/button'
+import { PageHeading } from '@/shared/ui/page-heading'
 
 const themeModes: ThemeMode[] = ['light', 'dark', 'system']
+const themeIcons = { light: Sun, dark: Moon, system: SunMoon }
 
 export default function SettingsPage() {
-  const navigate = useNavigate()
   const { t } = useTranslation()
   const { locale, setLocale } = useLocaleStore()
   const { mode, setMode } = useThemeStore()
-
   const languages = new Intl.DisplayNames([locale], { type: 'language' })
-  const themeLabels: Record<ThemeMode, string> = {
+  const themeLabels = {
     light: t.settingsPage.themeLight,
     dark: t.settingsPage.themeDark,
     system: t.settingsPage.themeSystem,
   }
 
   return (
-    <div className="library-page">
-      <div className="mx-auto w-full max-w-lg">
-        <div className="flex items-center justify-between">
-          <h1 className="font-display text-4xl text-text-bright">
-            {t.settingsPage.title}
-          </h1>
-          <button
-            onClick={() => navigate('/')}
-            className="cursor-pointer font-heading text-base font-semibold tracking-wide text-text-muted transition-colors hover:text-text-bright"
-          >
-            {t.common.back}
-          </button>
-        </div>
+    <main className="library-page">
+      <div className="mx-auto w-full max-w-xl">
+        <PageHeading title={t.settingsPage.title} />
 
-        <div className="mt-8 space-y-6">
-          {/* Theme */}
-          <section>
-            <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
-              {t.settingsPage.theme}
-            </h2>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {themeModes.map((m) => (
+        <section className="mt-7">
+          <h2 className="font-display text-xl text-text-bright">{t.settingsPage.theme}</h2>
+          <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+            {themeModes.map(m => {
+              const Icon = themeIcons[m]
+              return (
                 <Button
                   key={m}
                   aria-pressed={mode === m}
-                  className="h-11 rounded-full px-4"
-                  variant={mode === m ? 'default' : 'ghost'}
-                  size="sm"
+                  className="choice min-h-24 h-auto flex-col gap-2 rounded-2xl px-1 py-3 whitespace-normal"
+                  variant="outline"
                   onClick={() => setMode(m)}
                 >
+                  <Icon aria-hidden="true" className="size-6" strokeWidth={1.5} />
                   {themeLabels[m]}
                 </Button>
-              ))}
-            </div>
-          </section>
+              )
+            })}
+          </div>
+        </section>
 
-          {/* Language */}
-          <section>
-            <h2 className="font-heading text-xs tracking-widest text-turmeric uppercase">
-              {t.settingsPage.language}
-            </h2>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {locales.map((loc: Locale) => (
+        <section className="mt-8">
+          <h2 className="font-display text-xl text-text-bright">{t.settingsPage.language}</h2>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+            {locales.map(loc => {
+              const localized = loc === 'ja' || loc === 'zh'
+              return (
                 <Button
                   key={loc}
-                  variant={locale === loc ? 'default' : 'ghost'}
-                  size="sm"
+                  lang={localized ? locale : loc}
+                  variant="outline"
                   aria-pressed={locale === loc}
-                  className="h-11 rounded-full px-4 font-body font-normal"
+                  className="choice h-12 justify-between rounded-xl px-3 sm:px-4"
                   onClick={() => setLocale(loc)}
                 >
-                  {['ja', 'zh'].includes(loc) ? languages.of(loc) : localeNames[loc]}
+                  {localized ? languages.of(loc) : localeNames[loc]}
+                  {locale === loc && <Check size={17} />}
                 </Button>
-              ))}
-            </div>
-          </section>
-        </div>
+              )
+            })}
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   )
 }

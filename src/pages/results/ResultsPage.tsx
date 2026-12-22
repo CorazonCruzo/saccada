@@ -6,6 +6,9 @@ import { HeatmapViewer } from '@/widgets/heatmap-viewer'
 import { getSessionFocusScore } from '@/features/session-history/sessionList'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
+import { LampFlame } from '@/widgets/pattern-picker'
+import { isAtlantis } from '@/shared/config/edition'
+import { PracticeArt } from '@/shared/ui/ornaments'
 import { formatTimer } from '@/shared/lib/format'
 import { db, type SessionRecord } from '@/shared/lib/db'
 
@@ -19,7 +22,7 @@ function shouldSaveSession(session: { elapsed: number } | null): boolean {
 
 export default function ResultsPage() {
   const navigate = useNavigate()
-  const { lastSession, setLastSession, setSessionState } = useSessionStore()
+  const { lastSession, setLastSession, setSessionState, soundEnabled, bellsOnly } = useSessionStore()
   const { t, tp, showDevanagari } = useTranslation()
   const heatmapContainerRef = useRef<HTMLDivElement>(null)
   const [gazeMapOpen, setGazeMapOpen] = useState(false)
@@ -90,17 +93,20 @@ export default function ResultsPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-bg-deep px-6 py-10">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-bg-deep px-6 py-8">
       <div className="w-full max-w-sm">
         {/* Header */}
         <div className="text-center">
-          <p className="font-heading text-xs tracking-widest text-text-dim uppercase">
+          <div className="result-art" data-pattern={lastSession.patternId}>
+            <PracticeArt id={lastSession.patternId} flame={isAtlantis && pattern?.visual === 'flame' ? <LampFlame /> : undefined} />
+          </div>
+          <p className="mt-3 text-xs font-bold tracking-widest text-text-muted uppercase">
             {t.results.title}
           </p>
           {showDevanagari && pattern?.nameDevanagari && (
             <p className="mt-2 font-devanagari text-xl text-gold">{pattern.nameDevanagari}</p>
           )}
-          <h1 className="mt-1 font-display text-4xl text-text-bright">
+          <h1 className="mt-2 font-display text-3xl text-balance text-text-bright sm:text-4xl">
             {tp(lastSession.patternId)?.name ?? lastSession.patternName}
           </h1>
         </div>
@@ -116,7 +122,7 @@ export default function ResultsPage() {
           {pattern && (
             <>
               <StatRow label={t.results.pattern} value={t.trajectory[pattern.trajectory]} />
-              <StatRow label={t.results.audio} value={t.audioMode[pattern.audioConfig.mode]} />
+              {soundEnabled && <StatRow label={t.results.audio} value={bellsOnly ? t.sessionSettings.bellsOnly : t.audioMode[pattern.audioConfig.mode]} />}
             </>
           )}
           {hasGaze && (
@@ -225,6 +231,7 @@ export default function ResultsPage() {
                 }
               }}
               placeholder={t.results.notePlaceholder}
+              aria-label={t.results.notePlaceholder}
               className="w-full resize-none rounded-lg border border-border-ornament bg-bg-mid px-3 py-2 font-body text-sm font-light text-text-bright placeholder:text-text-dim focus:border-teal focus:outline-none"
               rows={3}
               autoFocus={!lastSession.note}
@@ -241,15 +248,15 @@ export default function ResultsPage() {
 
         {/* Actions */}
         <div className="mt-8 flex flex-col gap-3">
-          <Button size="lg" className="h-12 w-full rounded-full" onClick={handleRepeat}>
+          <Button size="lg" className="min-h-12 h-auto w-full rounded-full font-body font-bold tracking-normal whitespace-normal" onClick={handleRepeat}>
             {t.results.repeatSession}
           </Button>
-          <Button variant="outline" className="h-12 w-full rounded-full" onClick={handleNewSession}>
+          <Button variant="outline" className="min-h-12 h-auto w-full rounded-full font-body tracking-normal whitespace-normal" onClick={handleNewSession}>
             {t.results.newSession}
           </Button>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -263,9 +270,9 @@ function StatRow({
   valueColor?: string
 }) {
   return (
-    <div className="flex items-center justify-between border-b border-border-ornament/50 pb-2">
-      <span className="font-heading text-xs tracking-widest text-text-dim uppercase">{label}</span>
-      <span className={`font-heading text-sm ${valueColor}`}>{value}</span>
+    <div className="flex items-center justify-between gap-3 border-b border-border-ornament/50 pb-2 text-sm">
+      <span className="text-text-muted">{label}</span>
+      <span className={`text-right font-semibold ${valueColor}`}>{value}</span>
     </div>
   )
 }

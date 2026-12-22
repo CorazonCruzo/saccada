@@ -56,7 +56,7 @@ describe('applyTheme', () => {
   it('sets meta theme-color to indigo for dark theme', () => {
     applyTheme('dark')
     const meta = document.querySelector('meta[name="theme-color"]')
-    expect(meta?.getAttribute('content')).toBe('#0e0a1a')
+    expect(meta?.getAttribute('content')).toBe('#090b15')
   })
 
   it('sets meta theme-color to parchment for light theme', () => {

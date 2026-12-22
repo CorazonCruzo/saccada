@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, CircleHelp, Download, History, Moon, Settings, Sun, Flower2 } from 'lucide-react'
 import { useTranslation } from '@/shared/lib/i18n'
 import { useThemeStore } from '@/shared/lib/theme'
+import { Wordmark } from '@/shared/ui/ornaments'
 
 interface InstallEvent extends Event {
   prompt(): Promise<void>
@@ -37,7 +38,7 @@ export function LibraryLayout() {
       <header className="masthead">
         <Link to="/" className="wordmark" aria-label="Saccada">
           <span lang="sa" className="font-devanagari">दृष्टि भेद</span>
-          Saccada
+          <Wordmark />
         </Link>
         <nav className="library-nav">
           <NavLink to="/"><Flower2 />{t.home.practices}</NavLink>

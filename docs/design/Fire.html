@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080e13">
+<title>Тратака · Свет</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: radial-gradient(ellipse at 50% 30%,#12222a,#080d13 78%); color: #fff2d9; font: 14px/1.45 system-ui,sans-serif; }
+main { max-width: 1040px; margin:auto; display: flex; min-height: 100svh; flex-direction:column; text-align:center; padding:clamp(21px,6vh,68px) 14px; justify-content:center; }
+h1 { font: 400 clamp(34px,5vw,56px)/1.05 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; margin: 9px 0 0; }
+strong { font-size: 10px; font-weight: 530; letter-spacing:.44em; color:#dabb85; }
+section { display:flex; margin: 2vh auto; width:100%; align-items:center; justify-content:center; }
+figure { margin:0; width:50%; min-width:0; position:relative }
+figure + figure { border-left: 1px solid; border-image: linear-gradient(transparent,#eecf8944,transparent) 1 }
+canvas { display:block; width:100%; height:clamp(230px,45svh,530px); mask-image:radial-gradient(ellipse 53% 60%,black 68%,transparent 99%); }
+figcaption { color:#a4bebd; font-size:14px; margin-bottom:10px; }
+figure:last-child figcaption { color:#f3ce8a }
+.modes { margin-top:22px }
+.modes button { border:0; border-bottom:1px solid #c6af7555; background:transparent; border-radius:0; padding:6px 10px }
+.modes [aria-pressed=true] { border-bottom-color:#ffd884; color:#ffd884 }
+nav { display:flex; flex-wrap:wrap; gap:10px; justify-content: center; }
+button { font:inherit; cursor:pointer; color:#ecddc8; background: #101c24; border:1px solid #384951; padding:12px 19px; border-radius:4px; min-height: 46px; }
+button:focus-visible, button:hover, [aria-pressed=true] { color:#ffde9e; border-color:#d4ac6e; outline-color:#dfb87c; }
+#fade { background: #efc98e; color:#171311; border-color:#efc98e; }
+@media(max-width:550px){ button{font-size:13px; padding:10px 12px;} nav{gap:7px} #fade{flex-basis: 300px;} canvas {height:clamp(200px,45svh,380px)} }
+</style></head>
+<body><main>
+<header><strong>SACCADA</strong><h1>Тратака</h1></header>
+<nav class="modes" aria-label="Сравнить с Солнцем">
+<button data-mode="helios" aria-pressed="true">Гелиос</button>
+<button data-mode="candle" aria-pressed="false">Свеча</button>
+<button data-mode="bonfire" aria-pressed="false">Костёр</button>
+<button data-mode="spire" aria-pressed="false">Сияние</button>
+<button data-mode="first" aria-pressed="false">Атлантида I</button>
+</nav>
+<section><figure><canvas aria-label="Солнце"></canvas><figcaption>Солнце</figcaption></figure>
+<figure><canvas aria-labelledby="choice"></canvas><figcaption id="choice">Гелиос</figcaption></figure></section>
+<nav><button id="play">Пауза</button><button id="slow" aria-pressed="false">Замедлить</button><button id="fade">Погасить и зажечь</button></nav>
+</main>
+<script type="module">
+import { drawFlame, flameVisibility } from '/src/features/animation/drawFlame.ts'
+import { drawCandle } from '/src/features/animation/drawCandle.ts'
+import { drawFire } from '/src/features/animation/drawFire.ts'
+let selected='helios'
+const modes=document.querySelectorAll('[data-mode]')
+for (const item of modes) item.onclick=()=>{
+  selected=item.dataset.mode
+  for (const button of modes) button.setAttribute('aria-pressed',String(button===item))
+  document.getElementById('choice').textContent=item.textContent
+  display()
+}
+const views=Array.from(document.querySelectorAll('canvas'), c=>c.getContext('2d'))
+const play=document.getElementById('play'), slow=document.getElementById('slow'), fade=document.getElementById('fade')
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches, speed=1, time=18630, last, id, phase=-1
+function display(){
+  const since = phase === -1 ? -1 : time - phase
+  const visibility=since<0?1:since<2150?flameVisibility(since,true):flameVisibility(since-2150,false)
+  views.forEach((ctx,i)=>{
+    const {width:w,height:h}=ctx.canvas, scale=Math.min(h*.78/136,w*.67/80)
+    ctx.clearRect(0,0,w,h)
+    if(i===0) drawFire(ctx,'sun',w*.5,h*.5,time/1000,Math.min(w,h)*.97,visibility,false)
+    else if (selected==='candle') drawCandle(ctx,w*.5,h*.5+32*scale,time/1000,scale,visibility)
+    else if (selected==='first') drawFlame(ctx,w*.5,h*.5+32*scale,time/1000,scale,visibility,true)
+    else drawFire(ctx,selected,w*.5,h*.5,time/1000,Math.min(w,h)*.97,visibility,false)
+  })
+}
+function resize(){
+  views.forEach(({canvas:c})=>{
+    const dpi=Math.min(devicePixelRatio,2)
+    c.width=Math.round(c.clientWidth*dpi); c.height=Math.round(c.clientHeight*dpi)
+  })
+  display()
+}
+function tick(now){
+  time+=Math.min(70,now-last)*speed; last=now
+  display()
+  id=requestAnimationFrame(tick)
+}
+function update(){
+  cancelAnimationFrame(id)
+  play.textContent=running?'Пауза':'Продолжить'
+  if(running&&!document.hidden){last=performance.now();id=requestAnimationFrame(tick)}
+}
+play.onclick=()=>{running=!running;update()}
+slow.onclick=()=>{speed = speed === 1 ? .33 : 1;slow.setAttribute('aria-pressed',String(speed!==1))}
+fade.onclick=()=>{phase=time;running=true;update()}
+document.addEventListener('visibilitychange',update)
+window.addEventListener('resize',resize)
+resize(); update()
+</script></body></html>

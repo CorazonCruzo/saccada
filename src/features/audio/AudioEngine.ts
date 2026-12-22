@@ -4,9 +4,9 @@ import type { AudioConfig } from '@/entities/pattern'
  * WebAudio synthesis engine. Plain TypeScript class — not a hook.
  * Supports four modes: bilateral, binaural, drone, rhythmic.
  * Each mode can be enriched with optional layers:
- * - bilateral: stereo detune for richer tone
- * - drone: singing bowl strikes, pink noise, pitch LFO
- * - rhythmic: sub-bass oscillator, pitch bend from dot Y
+ * - bilateral: panning and timbre follow the target
+ * - drone: independent swells, bowl strikes and filtered air
+ * - rhythmic: octave bass, pitch bend from dot Y
  *
  * AudioContext is deferred to first user gesture (init()).
  */
@@ -21,6 +21,14 @@ export class AudioEngine {
   private volume = 0.5
   private currentMode: AudioConfig['mode'] | null = null
   private isPlaying = false
+  private bellRoot = 180
+  private panLevel: GainNode | null = null
+  private pulseHz = 0
+  private pulseSpeed = 1
+
+  private cleanupTimer: ReturnType<typeof setTimeout> | null = null
+  private secondBell: ReturnType<typeof setTimeout> | null = null
+  private strikes = new Set<OscillatorNode>()
 
   // Singing bowl
   private bowlInterval: ReturnType<typeof setInterval> | null = null
@@ -52,6 +60,21 @@ export class AudioEngine {
     return this.ctx!
   }
 
+  private timbre(ctx: AudioContext, overtones: number[]) {
+    const spectrum = new Float32Array([0, 1, ...overtones])
+    return ctx.createPeriodicWave(new Float32Array(spectrum.length), spectrum)
+  }
+
+  private voice(ctx: AudioContext, config: AudioConfig) {
+    const osc = ctx.createOscillator()
+    if (config.overtones?.length) osc.setPeriodicWave(this.timbre(ctx, config.overtones))
+    else osc.type = config.waveform
+    osc.frequency.value = config.frequency
+    this.pitchBendRange = config.pitchBendRange ?? 0
+    this.pitchBendBaseFreq = config.frequency
+    return osc
+  }
+
   // ── Mode starters ─────────────────────────────────────
 
   startBilateral(config: AudioConfig): void {
@@ -75,10 +98,10 @@ export class AudioEngine {
       oscB.frequency.value = config.frequency + detune
 
       const gainA = ctx.createGain()
-      gainA.gain.value = 0.6
+      gainA.gain.value = 0.24
 
       const gainB = ctx.createGain()
-      gainB.gain.value = 0.6
+      gainB.gain.value = 0.24
 
       oscA.connect(gainA)
       gainA.connect(this.pannerNode)
@@ -90,12 +113,10 @@ export class AudioEngine {
       this.oscillators.push(oscA, oscB)
       this.gains.push(gainA, gainB)
     } else {
-      const osc = ctx.createOscillator()
-      osc.type = config.waveform
-      osc.frequency.value = config.frequency
-
+      const osc = this.voice(ctx, config)
       const gain = ctx.createGain()
-      gain.gain.value = 1
+      gain.gain.value = 0.095
+      this.panLevel = gain
 
       osc.connect(gain)
       gain.connect(this.pannerNode)
@@ -123,7 +144,7 @@ export class AudioEngine {
     panL.pan.value = -1
 
     const gainL = ctx.createGain()
-    gainL.gain.value = 1
+    gainL.gain.value = config.pinkNoise ? 0.075 : 0.115
 
     oscL.connect(gainL)
     gainL.connect(panL)
@@ -138,7 +159,7 @@ export class AudioEngine {
     panR.pan.value = 1
 
     const gainR = ctx.createGain()
-    gainR.gain.value = 1
+    gainR.gain.value = gainL.gain.value
 
     oscR.connect(gainR)
     gainR.connect(panR)
@@ -148,8 +169,8 @@ export class AudioEngine {
     oscR.start()
     this.oscillators.push(oscL, oscR)
     this.gains.push(gainL, gainR)
-
-    this.fadeIn()
+    if (config.pinkNoise) this.startPinkNoise(ctx, config.pinkNoise)
+    this.fadeIn(1.6)
   }
 
   startDrone(config: AudioConfig): void {
@@ -157,45 +178,71 @@ export class AudioEngine {
     const ctx = this.ensureCtx()
     this.currentMode = 'drone'
     const intervals = config.droneIntervals ?? [1, 1.5, 2, 0.5]
+    const string = config.overtones && this.timbre(ctx, config.overtones)
+
+    // Modulate the summed voices before the volume envelope. An LFO on
+    // masterGain adds to zero even when muted or paused.
+    const voices = ctx.createGain()
+    voices.gain.value = config.droneLevels ? 0.13 : 0.5 / intervals.length
+    voices.connect(this.masterGain!)
 
     for (let i = 0; i < intervals.length; i++) {
-      const freq = config.frequency * intervals[i]
-      // Slight detune for organic shimmer: ±2-3 cents
-      const detuneCents = (Math.random() - 0.5) * 6
-
       const osc = ctx.createOscillator()
-      osc.type = i % 2 === 0 ? 'sine' : 'triangle'
-      osc.frequency.value = freq
-      osc.detune.value = detuneCents
+      if (string && intervals[i] <= 1.5) osc.setPeriodicWave(string)
+      else osc.type = 'sine'
+      osc.frequency.value = config.frequency * intervals[i]
 
       const gain = ctx.createGain()
-      // Sub-octave quieter
-      gain.gain.value = intervals[i] < 1 ? 0.3 : 0.7
+      gain.gain.value = config.droneLevels?.[i] ?? (intervals[i] < 1 ? 0.3 : 0.7)
 
       osc.connect(gain)
-      gain.connect(this.masterGain!)
+      // Keep the bass centred. Separate the upper voices a little in stereo.
+      if (config.droneLevels && intervals[i] > 1) {
+        const pan = ctx.createStereoPanner()
+        pan.pan.value = i % 2 ? -.28 : .28
+        gain.connect(pan)
+        pan.connect(voices)
+      } else {
+        gain.connect(voices)
+      }
 
       osc.start()
       this.oscillators.push(osc)
       this.gains.push(gain)
     }
 
-    // Slow amplitude LFO (0.1 Hz) for breathing effect
+    this.gains.push(voices)
+
+    // Keep the pitch ratios locked. The individual strings take turns
+    // swelling instead of sweeping all their pitches together.
+    if (config.pitchLFO) this.startPitchLFO(ctx, config.pitchLFO)
+    if (config.droneLevels) {
+      const periods = [17.3, 11.9, 8.3, 22.1, 13.7]
+      intervals.forEach((_, i) => {
+        const swell = ctx.createOscillator()
+        const amount = ctx.createGain()
+        const voice = this.gains[i]
+        swell.frequency.value = 1 / periods[i % periods.length]
+        amount.gain.value = voice.gain.value * (i === 0 ? .54 : i % 2 ? -.65 : .72)
+        swell.connect(amount)
+        amount.connect(voice.gain)
+        swell.start()
+        this.oscillators.push(swell)
+        this.gains.push(amount)
+      })
+    }
+
+    // Very slow movement of the whole chord.
     this.lfo = ctx.createOscillator()
     this.lfo.type = 'sine'
-    this.lfo.frequency.value = 0.1
+    this.lfo.frequency.value = 0.052
 
     this.lfoGain = ctx.createGain()
-    this.lfoGain.gain.value = 0.15 // modulation depth
+    this.lfoGain.gain.value = voices.gain.value * 0.15
 
     this.lfo.connect(this.lfoGain)
-    this.lfoGain.connect(this.masterGain!.gain)
+    this.lfoGain.connect(voices.gain)
     this.lfo.start()
-
-    // Pitch LFO: slow ±N Hz modulation on all drone oscillators
-    if (config.pitchLFO && config.pitchLFO > 0) {
-      this.startPitchLFO(ctx, config.pitchLFO)
-    }
 
     // Pink noise layer
     if (config.pinkNoise && config.pinkNoise > 0) {
@@ -207,7 +254,7 @@ export class AudioEngine {
       this.startSingingBowl(ctx, config.frequency, config.singingBowlInterval)
     }
 
-    this.fadeIn()
+    this.fadeIn(1.85)
   }
 
   startRhythmic(config: AudioConfig): void {
@@ -215,22 +262,19 @@ export class AudioEngine {
     const ctx = this.ensureCtx()
     this.currentMode = 'rhythmic'
     const bpm = config.rhythmBPM ?? 60
-    const lfoFreq = bpm / 60 // Hz
-
-    const osc = ctx.createOscillator()
-    osc.type = config.waveform
-    osc.frequency.value = config.frequency
+    this.pulseHz = bpm / 60
+    const osc = this.voice(ctx, config)
 
     const oscGain = ctx.createGain()
-    oscGain.gain.value = 1
+    oscGain.gain.value = 0.12
 
     // Amplitude modulation LFO for rhythmic pulsing
     this.lfo = ctx.createOscillator()
     this.lfo.type = 'sine'
-    this.lfo.frequency.value = lfoFreq
+    this.lfo.frequency.value = this.pulseHz
 
     this.lfoGain = ctx.createGain()
-    this.lfoGain.gain.value = 0.4 // pulse depth
+    this.lfoGain.gain.value = 0.045
 
     this.lfo.connect(this.lfoGain)
     this.lfoGain.connect(oscGain.gain)
@@ -250,7 +294,7 @@ export class AudioEngine {
       sub.frequency.value = config.subBass
 
       const subGain = ctx.createGain()
-      subGain.gain.value = 0.1 // ~-20dB
+      subGain.gain.value = 0.055
 
       sub.connect(subGain)
       subGain.connect(this.masterGain!)
@@ -259,23 +303,24 @@ export class AudioEngine {
       this.gains.push(subGain)
     }
 
-    // Pitch bend support (Y-driven)
-    if (config.pitchBendRange && config.pitchBendRange > 0) {
-      this.pitchBendRange = config.pitchBendRange
-      this.pitchBendBaseFreq = config.frequency
-    }
-
-    this.fadeIn()
+    this.fadeIn(.8)
   }
 
   /** Start the correct mode based on config. Call from a user gesture context! */
-  start(config: AudioConfig): void {
+  start(config: AudioConfig, bellsOnly = false): void {
     const ctx = this.ensureCtx()
     // Resume suspended context (browser autoplay policy)
     if (ctx.state === 'suspended') {
       void ctx.resume()
     }
 
+    this.bellRoot = config.frequency
+    if (bellsOnly) {
+      this.stopNodes()
+      this.isPlaying = true
+      this.fadeIn()
+      return
+    }
     switch (config.mode) {
       case 'bilateral':
         this.startBilateral(config)
@@ -298,37 +343,43 @@ export class AudioEngine {
   /** Set stereo pan. value: -1 (left) to 1 (right). Smooth ramp. */
   setPan(value: number): void {
     if (!this.pannerNode || !this.ctx || this.currentMode !== 'bilateral') return
-    const now = this.ctx.currentTime
-    this.pannerNode.pan.cancelScheduledValues(now)
-    this.pannerNode.pan.linearRampToValueAtTime(
-      Math.max(-1, Math.min(1, value)),
-      now + 0.05,
-    )
+    const pan = Math.max(-1, Math.min(1, value))
+    this.ramp(this.pannerNode.pan, pan, 0.035)
+    if (this.panLevel) this.ramp(this.panLevel.gain, .095 + .087 * Math.abs(pan), .045)
+  }
+
+  setPulseSpeed(multiplier: number) {
+    if (!this.lfo || !this.pulseHz || Math.abs(multiplier - this.pulseSpeed) < .001) return
+    this.pulseSpeed = multiplier
+    this.ramp(this.lfo.frequency, this.pulseHz * multiplier, .08)
   }
 
   /** Set pitch bend from normalized Y. value: -1 (top) to 1 (bottom). */
   setPitchBend(normalizedY: number): void {
     if (this.pitchBendRange <= 0 || !this.ctx) return
-    // First oscillator in rhythmic mode is the main tone
+    // Canvas Y increases downwards.
     const osc = this.oscillators[0]
     if (!osc) return
-    const offset = normalizedY * this.pitchBendRange
-    const now = this.ctx.currentTime
-    osc.frequency.cancelScheduledValues(now)
-    osc.frequency.linearRampToValueAtTime(
-      this.pitchBendBaseFreq + offset,
-      now + 0.05,
-    )
+    const offset = -normalizedY * this.pitchBendRange
+    this.ramp(osc.frequency, this.pitchBendBaseFreq + offset, 0.05)
   }
 
   // ── Volume control ────────────────────────────────────
 
+  private ramp(param: AudioParam, target: number, seconds: number) {
+    if (!this.ctx) return
+    const now = this.ctx.currentTime
+    // A new frame can arrive before the last ramp has finished.
+    const current = param.value
+    param.cancelScheduledValues(now)
+    param.setValueAtTime(current, now)
+    param.linearRampToValueAtTime(target, now + seconds)
+  }
+
   setVolume(value: number): void {
     this.volume = Math.max(0, Math.min(1, value))
     if (!this.masterGain || !this.ctx || !this.isPlaying) return
-    const now = this.ctx.currentTime
-    this.masterGain.gain.cancelScheduledValues(now)
-    this.masterGain.gain.linearRampToValueAtTime(this.volume, now + 0.05)
+    this.ramp(this.masterGain.gain, this.volume, 0.05)
   }
 
   getVolume(): number {
@@ -340,9 +391,7 @@ export class AudioEngine {
   pause(): void {
     if (!this.masterGain || !this.ctx) return
     this.isPlaying = false
-    const now = this.ctx.currentTime
-    this.masterGain.gain.cancelScheduledValues(now)
-    this.masterGain.gain.linearRampToValueAtTime(0, now + 0.1)
+    this.ramp(this.masterGain.gain, 0, 0.1)
   }
 
   resume(): void {
@@ -351,20 +400,16 @@ export class AudioEngine {
       void this.ctx.resume()
     }
     this.isPlaying = true
-    const now = this.ctx.currentTime
-    this.masterGain.gain.cancelScheduledValues(now)
-    this.masterGain.gain.linearRampToValueAtTime(this.volume, now + 0.1)
+    this.ramp(this.masterGain.gain, this.volume, 0.1)
   }
 
   stop(): void {
     if (!this.masterGain || !this.ctx) return
     this.isPlaying = false
-    const now = this.ctx.currentTime
-    this.masterGain.gain.cancelScheduledValues(now)
-    this.masterGain.gain.linearRampToValueAtTime(0, now + 0.3)
+    this.ramp(this.masterGain.gain, 0, 0.3)
 
-    // Cleanup after fade
-    setTimeout(() => this.stopNodes(), 350)
+    if (this.cleanupTimer !== null) clearTimeout(this.cleanupTimer)
+    this.cleanupTimer = setTimeout(() => this.stopNodes(), 350)
   }
 
   destroy(): void {
@@ -417,14 +462,17 @@ export class AudioEngine {
 
       const gain = ctx.createGain()
       // Higher partials start quieter and decay faster
-      const startGain = 0.25 / (1 + i * 0.8)
+      const startGain = 0.058 / (1 + i * 1.4)
       const decayTime = 5 / (1 + i * 0.5)
-      gain.gain.setValueAtTime(startGain, now)
+      gain.gain.setValueAtTime(0, now)
+      gain.gain.linearRampToValueAtTime(startGain, now + 0.065)
       gain.gain.exponentialRampToValueAtTime(0.001, now + decayTime)
 
       osc.connect(gain)
       gain.connect(this.masterGain!)
 
+      this.strikes.add(osc)
+      osc.onended = () => { this.strikes.delete(osc) }
       osc.start(now)
       osc.stop(now + decayTime + 0.1)
     }
@@ -432,12 +480,16 @@ export class AudioEngine {
 
   /** Pink noise generated via Paul Kellet's algorithm, looped buffer */
   private startPinkNoise(ctx: AudioContext, level: number): void {
-    const bufferSize = ctx.sampleRate * 2
+    const bufferSize = ctx.sampleRate * 6
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
     const data = buffer.getChannelData(0)
 
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0
-    for (let i = 0; i < bufferSize; i++) {
+    // Round off the hiss and crossfade the join to avoid a click every loop.
+    const crossfade = Math.floor(ctx.sampleRate * .12)
+    const cutoff = 1 - Math.exp(-2 * Math.PI * 1050 / ctx.sampleRate)
+    let air = 0
+    for (let i = 0; i < bufferSize + crossfade; i++) {
       const white = Math.random() * 2 - 1
       b0 = 0.99886 * b0 + white * 0.0555179
       b1 = 0.99332 * b1 + white * 0.0750759
@@ -445,7 +497,13 @@ export class AudioEngine {
       b3 = 0.86650 * b3 + white * 0.3104856
       b4 = 0.55000 * b4 + white * 0.5329522
       b5 = -0.7616 * b5 - white * 0.0168980
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11
+      air += (pink - air) * cutoff
+      if (i < bufferSize) data[i] = air
+      else {
+        const j = i - bufferSize
+        data[j] = air + (data[j] - air) * j / crossfade
+      }
       b6 = white * 0.115926
     }
 
@@ -493,15 +551,15 @@ export class AudioEngine {
     if (!ctx || !this.masterGain) return
 
     // Bell level is independent of this.volume because masterGain already applies it.
-    // Drone oscillators use gain ~0.7 each (3-4 of them), so bell needs ~1.5+ to cut through.
+    // Leave headroom for simultaneous partials and the sustained chord.
+    if (this.secondBell !== null) clearTimeout(this.secondBell)
     if (type === 'close') {
-      // Single strike, boosted to match perceived loudness of double open-strike.
-      // 360Hz sits above drone harmonics to avoid masking.
-      this.strikeBell(ctx, 360, 1.8)
+      this.strikeBell(ctx, this.bellRoot * 2, 0.09)
     } else {
-      this.strikeBell(ctx, 420, 1.3)
-      setTimeout(() => {
-        if (this.ctx) this.strikeBell(this.ctx, 420, 0.85)
+      this.strikeBell(ctx, this.bellRoot * 3, 0.065)
+      this.secondBell = setTimeout(() => {
+        this.secondBell = null
+        if (this.ctx) this.strikeBell(this.ctx, this.bellRoot * 3, 0.045)
       }, 400)
     }
   }
@@ -512,7 +570,7 @@ export class AudioEngine {
    */
   private strikeBell(ctx: AudioContext, baseFreq: number, level: number): void {
     const partials = [1.0, 2.0, 3.0, 4.24, 5.41]
-    const gains =    [1.0, 0.6, 0.3, 0.15, 0.08]
+    const gains =    [1.0, 0.36, 0.14, 0.062, 0.027]
     const decays =   [6.0, 4.5, 3.0, 2.0,  1.5]
     const now = ctx.currentTime
 
@@ -525,12 +583,14 @@ export class AudioEngine {
       const gain = ctx.createGain()
       const startGain = level * gains[i]
       gain.gain.setValueAtTime(0, now)
-      gain.gain.linearRampToValueAtTime(startGain, now + 0.008)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + decays[i])
+      gain.gain.linearRampToValueAtTime(startGain, now + 0.055)
+      gain.gain.exponentialRampToValueAtTime(0.00005, now + decays[i])
 
       osc.connect(gain)
       gain.connect(this.masterGain!)
 
+      this.strikes.add(osc)
+      osc.onended = () => { this.strikes.delete(osc) }
       osc.start(now)
       osc.stop(now + decays[i] + 0.1)
     }
@@ -538,15 +598,25 @@ export class AudioEngine {
 
   // ── Internal ──────────────────────────────────────────
 
-  private fadeIn(): void {
+  private fadeIn(duration = .55): void {
     if (!this.masterGain || !this.ctx) return
     const now = this.ctx.currentTime
     this.masterGain.gain.cancelScheduledValues(now)
     this.masterGain.gain.setValueAtTime(0, now)
-    this.masterGain.gain.linearRampToValueAtTime(this.volume, now + 0.1)
+    this.masterGain.gain.linearRampToValueAtTime(this.volume, now + duration)
   }
 
   private stopNodes(): void {
+    if (this.cleanupTimer !== null) clearTimeout(this.cleanupTimer)
+    if (this.secondBell !== null) clearTimeout(this.secondBell)
+    this.cleanupTimer = null
+    this.secondBell = null
+    for (const strike of this.strikes) {
+      strike.stop()
+      strike.disconnect()
+    }
+    this.strikes.clear()
+
     // Singing bowl interval + first strike timeout
     if (this.bowlFirstTimeout !== null) {
       clearTimeout(this.bowlFirstTimeout)
@@ -582,6 +652,9 @@ export class AudioEngine {
     // Reset pitch bend
     this.pitchBendRange = 0
     this.pitchBendBaseFreq = 0
+    this.panLevel = null
+    this.pulseHz = 0
+    this.pulseSpeed = 1
 
     // Core oscillators and gains
     for (const osc of this.oscillators) {

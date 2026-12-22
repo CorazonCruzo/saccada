@@ -20,6 +20,25 @@ export const zh: Translation = {
     aboutLink: '关于 Saccada',
   },
 
+  gaze: {
+    link: '相机与节奏',
+    title: '光点会等你',
+    motion: '相机估计你的视线位置。跟不上时，光点会减速。跟上后，光点逐渐恢复到你选择的速度。',
+    still: '凝视练习中的目标静止不动。如果数据足够，练习结束后可以查看视线热图。',
+    privacy: '相机可选。视频在浏览器内处理，视线坐标保存在本设备上。',
+    demo: '无相机演示',
+    near: '跟得上',
+    far: '落后了',
+    setup: '设置相机',
+    waiting: '正在等待相机…',
+    retry: '重试',
+    copied: '已复制',
+    brave: '在 Brave 新标签页中粘贴此地址。允许网站请求相机权限，从阻止列表中移除此网站，然后重试。',
+    missing: '找不到相机。请检查连接和浏览器中选定的相机。',
+    busy: '相机可能正忙。请关闭使用相机的其他应用，然后重试。',
+    insecure: '请通过 HTTPS 或 localhost 访问以使用相机。',
+    startup: '无法启动追踪。检查网络连接并重试。',
+  },
   onboarding: {
     slides: [
       {
@@ -32,7 +51,7 @@ export const zh: Translation = {
       },
       {
         title: '建议佩戴耳机',
-        body: '声音随光点同步在左右耳机间移动。双耳节拍产生 theta 波，用于深度处理。持续音模式营造冥想氛围。所有声音均为实时合成 \u2014 无需音频文件，离线可用。',
+        body: '开始前可以试听并调整到舒适的音量。有闭眼阶段的练习可以只保留铃声。',
       },
       {
         title: '辅助工具，而非治疗',
@@ -50,6 +69,8 @@ export const zh: Translation = {
   },
 
   session: {
+    pause: '暂停',
+    stop: '结束练习',
     paused: '已暂停',
     sessionComplete: '练习完成',
     resume: '继续',
@@ -95,6 +116,7 @@ export const zh: Translation = {
   },
 
   sessionSettings: {
+    fire: { sun: '太阳', helios: '赫利俄斯', bonfire: '篝火', spire: '极光', candle: '蜡烛', bindu: '火焰光点' },
     title: '练习设置',
     timerMode: '计时器',
     stopwatchMode: '秒表',
@@ -104,6 +126,10 @@ export const zh: Translation = {
     visualScale: '视觉缩放',
     visualScaleHint: '背景图案、光点和火焰大小。练习中也可使用 +/- 调整。',
     sound: '声音',
+    listen: '试听',
+    stopSample: '停止',
+    bellsOnly: '仅铃声',
+    bellGuide: '听到一声铃响时闭眼，两声时睁眼。',
     volume: '音量',
     headphonesRecommended: '建议佩戴耳机',
     haptic: '触觉反馈',
@@ -113,7 +139,7 @@ export const zh: Translation = {
     calibrated: '已校准',
     recalibrate: '重新校准',
     cameraNotAvailable: '此设备不支持摄像头',
-    cameraDenied: '摄像头访问被拒绝。请在浏览器设置中检查摄像头权限（地址栏锁图标）。',
+    cameraDenied: '没有相机权限。请检查浏览器中本网站的权限和系统相机设置。',
     beginSession: '开始练习',
     background: '背景',
     backgroundRotation: '动画',
@@ -160,7 +186,7 @@ export const zh: Translation = {
     modeClick: '点击确认',
     faceNotDetected: '未检测到面部',
     smallScreenTitle: '需要更大屏幕',
-    smallScreenMessage: '眼动追踪校准需要屏幕宽度至少为 768px。请使用笔记本电脑或平板设备。',
+    smallScreenMessage: '请在电脑上使用至少 768 × 500 的窗口进行校准。手机上可不用相机练习。',
   },
 
   notFound: {
@@ -299,9 +325,9 @@ export const zh: Translation = {
     ideaTitle: '理念',
     ideaBody: '相隔数千年的三种传统各自独立地得出了同一个结论：有节律的眼球运动会改变意识状态。印度古典舞者训练 8 种眼球运动已有 2000 多年（《舞论》中的 Drishti Bheda，约公元前 2 世纪）。1989 年，心理学家 Francine Shapiro 发现水平眼动能降低记忆的生动度和情绪负荷，EMDR 由此诞生。神经科学家提出，这两者可能都与大脑在 REM 睡眠期间处理信息的方式有关，但这一假说尚未得到验证。Saccada 是第一个把三种传统汇聚在一起、并诚实标注哪些已被证实的工具。',
     soundTitle: '声音',
-    soundBody: '所有声音通过 WebAudio API 实时合成。无音频文件 \u2014 离线可用。四种模式：双侧刺激（音调随光点左\u2194右移动）、双耳节拍（theta 波 4\u20138 Hz，需佩戴耳机）、持续音（tanpura 合成 \u2014 沉浸式冥想背景音）、节奏脉冲。频率基于研究选择 \u2014 详情见各模式信息面板。',
+    soundBody: '声音跟随光点移动或轻柔地打拍。固定注视时会有持续的和弦。双耳模式下，左右耳分别听到不同的音调。声音由设备实时合成，离线也能使用。',
     eyeTrackingTitle: '眼动追踪',
-    eyeTrackingBody: '摄像头实时分析注视位置。光点速度自动适应：如果你的注视跟不上，光点会减速。每次练习后可查看注视热力图和专注度评分。当你改变位置、重新打开笔记本或改变光线时建议重新校准。局限：仅限桌面端，支持 Chrome 和 Firefox。不支持 Safari、iOS 或移动设备。视频在本地处理 \u2014 摄像头数据不会离开你的设备。',
+    eyeTrackingBody: '相机估计你的视线位置。跟不上时，光点会减速。跟上后，光点逐渐恢复到你选择的速度。 凝视练习中的目标静止不动。如果数据足够，练习结束后可以查看视线热图。 相机可选。视频在浏览器内处理，视线坐标保存在本设备上。 请在电脑上使用至少 768 × 500 的窗口进行校准。手机上可不用相机练习。',
     evidenceTitle: '证据与诚实',
     evidenceBody: 'Saccada 中的部分模式基于经过充分研究的方案，其他则属于假说。我为每个模式标注了证据级别："有研究支持"（已有临床研究）、"初步证据"（至少有一项针对该练习本身的小型直接研究，样本较小）、"假说"（基于相关研究的逻辑推导，但未经直接验证）。对我而言，诚实地说明哪些是已证实的、哪些仍只是想法，是非常重要的。',
     controlsTitle: '操作控制',
@@ -329,6 +355,8 @@ export const zh: Translation = {
   },
 
   backgroundName: {
+    dial: '星盘',
+    silk: '丝绸',
     zen: '禅',
     aura: '光环',
     ripples: '涟漪',
@@ -351,7 +379,7 @@ export const zh: Translation = {
       description: '稳定的前方注视。柔和的凝视练习，用于集中注意力和平静内心。',
       instruction: '舒适就座。注视屏幕中央的发光圆点，不要移开目光。让眨眼自然放慢，但不要强迫自己不眨眼。保持头部不动。缓慢均匀地呼吸。当注意力游离时，轻轻将其带回圆点。',
       effect: '平息思绪，提升专注力，获得内心安定感。练习结束后可能短暂体验到感知力的扩展。',
-      soundProfile: '196 Hz (G3) \u00B7 带和声音程的环境持续音 \u00B7 每 35 秒颂钵一响，不打断专注地标记时间',
+      soundProfile: '持续的弦音和偶尔响起的颂钵',
       origins: '在 Natya Shastra 中，Sama 被描述为舞蹈开始时以及刻画神祇时所用的注视。这是一种基础的注视练习，与瑜伽文献中的 Trataka 密切相关。',
       benefits: ['专注力', '平静', '思维清晰', '内心安定'],
       phases: [
@@ -368,7 +396,7 @@ export const zh: Translation = {
       description: '开阔的环形凝视。训练平滑追踪与周边视觉。',
       instruction: '用眼睛跟随圆点做圆周运动。保持头部不动：只有眼睛在动。尽量让运动平滑，不要抖动。注意你的周边视觉发生了什么变化。',
       effect: '感知范围扩展，感觉周围的空间在打开。训练平滑的环形追踪。如果你容易晕动或有偏头痛，环形运动可能让你不适：请从慢速开始。',
-      soundProfile: '396 Hz \u00B7 60 BPM 节奏脉冲 \u00B7 与环形运动同步',
+      soundProfile: '每圈四次轻柔的脉动',
       origins: 'Alokita 在 Natya Shastra 中被描述为宽广扫视的目光。在舞蹈中用于表达惊讶和环顾空间。环形眼动调动全部六条眼外肌。',
       benefits: ['周边视觉', '空间感知', '缓解焦虑', '前庭激活'],
       phases: [
@@ -386,7 +414,7 @@ export const zh: Translation = {
       description: '轻柔的侧目。小幅双侧刺激，适合初学者。',
       instruction: '圆点小幅左右移动。用眼睛跟随，不要转头。这是双侧刺激的温和版本：很好的入门练习。',
       effect: '温和地缓解焦虑。强度低于完整的双侧刺激。适合首次接触此类练习或感觉全幅运动过于强烈的日子。',
-      soundProfile: '396 Hz \u00B7 双侧声像随光点移动同步 \u00B7 建议佩戴耳机',
+      soundProfile: '温暖的声音轻随视线',
       origins: 'Sachi 是印度舞蹈中的侧目，最具表现力的注视之一。用于传达细腻的情感。在 EMDR 语境中：缩短的扫视，一种更温和的刺激模式。',
       benefits: ['温和缓解焦虑', '适合初学者', '情绪处理'],
       phases: [
@@ -405,7 +433,7 @@ export const zh: Translation = {
       description: '左右眼动。核心双侧刺激，与 EMDR 相同。',
       instruction: '这是核心双侧刺激模式。圆点左右移动：用眼睛跟随，不要转头。暂停时，只是觉察浮现的想法、画面或感觉。不要分析，只是观察。',
       effect: '降低你在运动期间保持在脑中的那段记忆的生动度和情绪负荷。一种释放感。实验室研究中对画面生动度的效应量较大（d ≈ 0.9），临床研究中为中等（d ≈ 0.4）。',
-      soundProfile: '285 Hz (C#4/D\u266D4) \u00B7 双侧声像随光点移动同步 \u00B7 轻微失谐增添温暖感 \u00B7 建议佩戴耳机',
+      soundProfile: '清澈的音调跟随光点左右移动',
       origins: 'Pralokita：《舞论》中的横向眼动。与 EMDR 的双侧刺激完全相同（Shapiro，1989）。三种传统各自独立地走向了同一个动作：印度舞蹈、REM 睡眠研究、临床心理治疗。共同机制只是假说，并非既定事实。',
       benefits: ['缓解焦虑', '创伤处理', '情绪调节', '记忆再巩固'],
       phases: [
@@ -426,7 +454,7 @@ export const zh: Translation = {
       description: '半闭眼凝视。高强度练习后的深度放松。',
       instruction: '轻轻地将眼睑半合：不要完全闭上，而是闭到一半。用柔和、失焦的目光注视微弱发光的圆点。不要试图看清楚。缓慢呼吸。让注意力转向内在。',
       effect: '深度放松，降低唤醒水平。适合高强度练习之后（例如 Pralokita 之后）。放松面部和下颌肌肉。',
-      soundProfile: '130.81 Hz (C3) \u00B7 带五度和八度泛音的分层持续音 \u00B7 细微粉红噪声底层 \u00B7 缓慢呼吸般的音量起伏',
+      soundProfile: '低音五度和轻微的沙沙声',
       origins: 'Nimilita 意为"半闭的眼睛"。在 Natya Shastra 中：指向内心的目光。用于刻画冥想、祈祷、神圣的宁静。从神经生理学角度，减少视觉刺激可激活副交感神经系统。',
       benefits: ['深度放松', '副交感神经激活', '高强度练习后的恢复', '内在专注'],
       phases: [
@@ -443,7 +471,7 @@ export const zh: Translation = {
       description: '上方注视。偏上的垂直运动，用于视觉化练习。',
       instruction: '圆点以偏上的方式垂直运动。用眼睛跟随。这种模式与视觉化和想象力有关。让画面自由浮现。',
       effect: '带向上偏向的温和垂直刺激。有些人报告会自发浮现画面。与"回想愉快之事"的意图配合良好。',
-      soundProfile: '432 Hz (A4) \u00B7 50 BPM 节奏脉冲 \u00B7 每次脉冲带细微音高弯曲 \u00B7 与垂直运动同步',
+      soundProfile: '光点上移时音调略微升高',
       origins: 'Ullokita 是 Natya Shastra 中的上方注视。用于刻画天人、祈祷、回忆。垂直眼动调动上直肌和下直肌。',
       benefits: ['视觉化', '记忆提取', '想象力', '积极资源建设'],
       phases: [
@@ -461,7 +489,7 @@ export const zh: Translation = {
       description: '如 REM 睡眠般的快速垂直扫视。对注意力的强烈刺激。',
       instruction: '这是一个快速模式：光点以较快的节奏上下移动。用眼睛跟随，不要用力；跟不上也没关系。暂停时放松眼睛。如果你容易晕动、有偏头痛或眼睛疲劳，请选择更慢的模式。',
       effect: '对注意力的高强度双重任务。可能产生一种"处理"感，仿佛大脑在整理信息。练习后可能出现眼睛疲劳。',
-      soundProfile: '双耳节拍: 200 Hz + 206 Hz \u00B7 6 Hz theta 差频 \u00B7 需佩戴耳机才能产生双耳效果',
+      soundProfile: '左右耳各听到一个音，相差 6 Hz',
       origins: 'Anuvritta：《舞论》中的快速垂直眼动。外观上类似 REM 睡眠期间的眼动。Stickgold（2002）假设 EMDR 在清醒状态下重现了 REM 机制；这一假说尚未被直接验证。',
       benefits: ['REM 模拟', '记忆处理', '情绪释放', '认知清晰'],
       phases: [
@@ -482,7 +510,7 @@ export const zh: Translation = {
       description: '下方注视。向下的垂直运动，用于身体觉察和扎根。',
       instruction: '圆点以偏下的方式垂直运动。用眼睛跟随，将目光向下引导。关注身体感觉：沉重感、温暖感、与支撑面的接触。这种模式帮助你扎根。',
       effect: '把注意力引向下方和身体感觉：重量、温暖、与支撑物的接触。适合高强度情绪工作之后。',
-      soundProfile: '196 Hz (G3) \u00B7 45 BPM 节奏脉冲 \u00B7 65 Hz 次低音层增添扎根深度',
+      soundProfile: '低音八度和每周期两次脉动',
       origins: 'Avalokita：来自 Natya Shastra 的下方注视。表达谦逊、沉思、与大地的连接。在躯体心理治疗中，向下注视有助于将注意力从思维转向身体感觉。',
       benefits: ['扎根', '身体觉察', '减轻分离感', '躯体处理'],
       phases: [
@@ -497,14 +525,14 @@ export const zh: Translation = {
 
     trataka: {
       name: 'Trataka',
-      description: '烛光凝视。专注力训练，配合残像观察。',
+      description: '屏幕光点凝视。专注力训练，配合残像观察。',
       instruction: '经典的凝视火焰练习。柔和地注视火焰；想眨眼时就眨眼，不需要流泪或灼痛。一到两分钟后闭上眼睛，观察后像：闭合眼睑后方的一块彩色斑点。不要试图抓住它，只是观察。如果感到眼睛干涩，请缩短练习时间。',
       effect: '深度专注。观察后像是一种不费力的自然可视化。小型研究显示注意力改善、焦虑减轻；关于睡眠的数据相互矛盾。',
-      soundProfile: '164.81 Hz (E3) \u00B7 带大三度和五度泛音的温暖持续音 \u00B7 细微粉红噪声 \u00B7 极缓慢的音高漂移',
+      soundProfile: '跨八度的 D 和 A。弦音在轻微的沙沙声中渐强渐弱。',
       origins: 'Trataka 在 Hatha Yoga Pradipika 中被描述为六种 shatkarma（净化法）之一。印度舞者用它来训练稳定而富有表现力的目光。火焰在 Canvas 上程序化生成。',
       benefits: ['专注力', '眼部健康', '缓解焦虑', '睡眠质量', '自然视觉化'],
       phases: [
-        '凝视火焰，不要眨眼。流泪是正常的。',
+        '放松地看着屏幕上光团的中心。想眨眼时就眨眼。',
         '钟声 \u2014 闭上眼睛。观察火焰的残像。下一声钟声表示睁眼。',
         '钟声 \u2014 睁开眼睛。再次注视火焰。',
         '闭上眼睛。残像可能呈现不同颜色：这是正常的。钟声会提示何时睁眼。',
@@ -519,7 +547,7 @@ export const zh: Translation = {
       description: '标准 EMDR 双侧刺激。研究最充分的形式。',
       instruction: '标准 EMDR 刺激。光点左右移动。用眼睛跟随。暂停时留意你的想法、感觉和画面。不要试图控制过程：只是观察。处理日常程度的烦恼，而不是你最沉重的记忆：那需要治疗师。如果强度过大，请按暂停，并大声说出你周围的五件物品。',
       effect: '降低焦虑想法和记忆的情绪负荷。标准 EMDR 方案：研究最充分的双侧刺激形式。',
-      soundProfile: '396 Hz \u00B7 双侧声像随光点移动同步 \u00B7 建议佩戴耳机',
+      soundProfile: '圆润的低音跟随光点',
       origins: 'EMDR（眼动脱敏与再加工）由 Francine Shapiro 于 1989 年开发。被 WHO 认可为有效的 PTSD 治疗方法。',
       benefits: ['创伤处理', '缓解焦虑', '情绪调节', 'PTSD 症状减轻'],
       phases: [
@@ -542,7 +570,7 @@ export const zh: Translation = {
       description: '对角线双侧刺激。调动更多眼外肌。',
       instruction: '双侧刺激的对角线变体。圆点从左下方移动到右上方再返回。一些人觉得这种变体比水平方向更有效。',
       effect: '与标准 EMDR 相似，但增加了垂直分量。调动更多眼外肌。一些治疗师在水平刺激效果不足时使用对角线组。',
-      soundProfile: '396 Hz \u00B7 双侧声像随对角线光点移动同步 \u00B7 建议佩戴耳机',
+      soundProfile: '音高和声像随对角线移动',
       origins: '标准 EMDR 方案的变体。一些 EMDR 治疗师将对角线运动作为水平运动的替代方案。',
       benefits: ['创伤处理', '替代双侧模式', '全面眼外肌激活'],
       phases: [
@@ -561,7 +589,7 @@ export const zh: Translation = {
       description: '缓慢 8 字形配合双耳 theta 节拍。睡前放松。',
       instruction: '缓慢、流畅的模式，模拟 REM 睡眠期间的眼动。圆点做 8 字形运动。不需要完美跟踪：让眼睛放松。此模式适合睡前使用。',
       effect: '睡前放松：无刺激的缓慢 8 字形运动，配合 θ 波双耳节拍。睡前看屏幕本身就不利于入睡：请使用深色主题、最低亮度和短时练习。',
-      soundProfile: '双耳节拍: 180 Hz + 184 Hz \u00B7 4 Hz theta 差频 \u00B7 缓慢催眠音调 \u00B7 需佩戴耳机',
+      soundProfile: '轻微的沙沙声和相差 4 Hz 的低音',
       origins: '灵感来自 REM 睡眠研究以及 Stickgold 关于眼动在转移情绪记忆中作用的假说。这是一种类比，而非重现：清醒时的眼动不会诱发 REM 状态。',
       benefits: ['助眠准备', '放松', '记忆巩固', '减轻压力'],
       phases: [

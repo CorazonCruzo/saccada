@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { type PatternConfig, type BackgroundPatternId, type BackgroundRotation, nimilita, patternsById } from '@/entities/pattern'
+import { type PatternConfig, type BackgroundPatternId, type BackgroundRotation, trataka, patternsById } from '@/entities/pattern'
 import type { SessionState } from './types'
+
+export const fireStyles = ['helios', 'sun', 'bonfire', 'spire', 'candle'] as const
+export type FireStyle = typeof fireStyles[number]
 
 export interface LastSession {
   patternId: string
@@ -23,6 +26,7 @@ export interface PatternSettings {
   speed: number
   volume: number
   soundEnabled: boolean
+  bellsOnly: boolean
   hapticEnabled: boolean
   guidedMode: boolean
   eyeTrackingEnabled: boolean
@@ -35,6 +39,7 @@ const DEFAULT_SETTINGS: Omit<PatternSettings, 'sessionDuration'> = {
   speed: 1,
   volume: 70,
   soundEnabled: true,
+  bellsOnly: false,
   hapticEnabled: false,
   guidedMode: false,
   eyeTrackingEnabled: false,
@@ -62,6 +67,8 @@ interface SessionStore {
   soundEnabled: boolean
   setSoundEnabled: (v: boolean) => void
   toggleSound: () => void
+  bellsOnly: boolean
+  setBellsOnly: (value: boolean) => void
   hapticEnabled: boolean
   toggleHaptic: () => void
   guidedMode: boolean
@@ -80,6 +87,10 @@ interface SessionStore {
   patternOverrides: Record<string, Partial<PatternSettings>>
 
   // Global settings (singleton, not per-pattern)
+  fireStyle: FireStyle
+  setFireStyle: (style: FireStyle) => void
+  fieryBindu: boolean
+  toggleFieryBindu: () => void
   visualScale: number
   setVisualScale: (s: number) => void
   calibratedAt: number | null
@@ -117,6 +128,7 @@ function loadSettings(
     speed: po.speed ?? DEFAULT_SETTINGS.speed,
     volume: po.volume ?? DEFAULT_SETTINGS.volume,
     soundEnabled: po.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
+    bellsOnly: !!po.bellsOnly && pattern.phases.some(phase => phase.type === 'eyes-closed'),
     hapticEnabled: po.hapticEnabled ?? DEFAULT_SETTINGS.hapticEnabled,
     guidedMode: po.guidedMode ?? DEFAULT_SETTINGS.guidedMode,
     eyeTrackingEnabled: po.eyeTrackingEnabled ?? DEFAULT_SETTINGS.eyeTrackingEnabled,
@@ -129,6 +141,8 @@ function loadSettings(
 interface PersistedState {
   patternOverrides?: Record<string, Partial<PatternSettings>>
   _selectedPatternId?: string
+  fireStyle?: FireStyle
+  fieryBindu?: boolean
   visualScale?: number
   calibratedAt?: number | null
 }
@@ -139,13 +153,13 @@ export const useSessionStore = create<SessionStore>()(
       sessionState: 'idle' as SessionState,
       setSessionState: (sessionState) => set({ sessionState }),
 
-      selectedPattern: nimilita,
+      selectedPattern: trataka,
       selectPattern: (p) => set({
         selectedPattern: p,
         ...loadSettings(get().patternOverrides, p),
       }),
 
-      sessionDuration: nimilita.defaultSessionDuration,
+      sessionDuration: trataka.defaultSessionDuration,
       setSessionDuration: (sessionDuration) => set({
         sessionDuration,
         ...saveOverride(get, 'sessionDuration', sessionDuration),
@@ -176,6 +190,12 @@ export const useSessionStore = create<SessionStore>()(
         })
       },
 
+      bellsOnly: DEFAULT_SETTINGS.bellsOnly,
+      setBellsOnly: (value) => set({
+        bellsOnly: value,
+        ...saveOverride(get, 'bellsOnly', value),
+      }),
+
       hapticEnabled: DEFAULT_SETTINGS.hapticEnabled,
       toggleHaptic: () => {
         const next = !get().hapticEnabled
@@ -200,13 +220,13 @@ export const useSessionStore = create<SessionStore>()(
         ...saveOverride(get, 'eyeTrackingEnabled', eyeTrackingEnabled),
       }),
 
-      backgroundPattern: nimilita.defaultBackground,
+      backgroundPattern: trataka.defaultBackground,
       setBackgroundPattern: (backgroundPattern) => set({
         backgroundPattern,
         ...saveOverride(get, 'backgroundPattern', backgroundPattern),
       }),
 
-      backgroundRotation: nimilita.defaultBackgroundRotation,
+      backgroundRotation: trataka.defaultBackgroundRotation,
       setBackgroundRotation: (backgroundRotation) => set({
         backgroundRotation,
         ...saveOverride(get, 'backgroundRotation', backgroundRotation),
@@ -220,6 +240,10 @@ export const useSessionStore = create<SessionStore>()(
 
       patternOverrides: {},
 
+      fireStyle: fireStyles[0],
+      setFireStyle: (fireStyle) => set({ fireStyle }),
+      fieryBindu: false,
+      toggleFieryBindu: () => set(state => ({ fieryBindu: !state.fieryBindu })),
       visualScale: 1,
       setVisualScale: (visualScale) => set({ visualScale: Math.max(0.3, Math.min(3, visualScale)) }),
 
@@ -234,20 +258,24 @@ export const useSessionStore = create<SessionStore>()(
       partialize: (state) => ({
         patternOverrides: state.patternOverrides,
         _selectedPatternId: state.selectedPattern.id,
+        fireStyle: state.fireStyle,
+        fieryBindu: state.fieryBindu,
         visualScale: state.visualScale,
         calibratedAt: state.calibratedAt,
       }),
       merge: (persisted, current) => {
         const saved = persisted as PersistedState
         const overrides = saved.patternOverrides ?? {}
-        const patternId = saved._selectedPatternId ?? 'nimilita'
-        const pattern = patternsById[patternId] ?? nimilita
+        const patternId = saved._selectedPatternId ?? 'trataka'
+        const pattern = patternsById[patternId] ?? trataka
 
         return {
           ...current,
           patternOverrides: overrides,
           selectedPattern: pattern,
           ...loadSettings(overrides, pattern),
+          fireStyle: saved.fireStyle && fireStyles.includes(saved.fireStyle) ? saved.fireStyle : current.fireStyle,
+          fieryBindu: saved.fieryBindu === true,
           visualScale: saved.visualScale ?? 1,
           calibratedAt: saved.calibratedAt ?? null,
         }

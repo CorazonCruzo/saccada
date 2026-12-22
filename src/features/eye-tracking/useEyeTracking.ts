@@ -23,7 +23,7 @@ export function useEyeTracking() {
     return singletonTracker
   }, [])
 
-  /** Hide video + stop gaze processing. Camera stays on for reuse. */
+  /** Stop camera tracks and gaze processing while retaining the loaded model. */
   const sleep = useCallback(() => {
     singletonTracker?.sleep()
   }, [])

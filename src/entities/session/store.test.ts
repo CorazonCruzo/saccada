@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useSessionStore } from './store'
-import { nimilita, sama, anuvritta, allPatterns } from '@/entities/pattern'
+import { trataka, nimilita, sama, anuvritta, allPatterns, allBackgroundPatterns } from '@/entities/pattern'
 
 // Reset store between tests
 beforeEach(() => {
@@ -11,10 +11,13 @@ beforeEach(() => {
     speed: 1,
     volume: 40,
     soundEnabled: true,
+    bellsOnly: false,
     hapticEnabled: false,
     guidedMode: false,
     eyeTrackingEnabled: false,
     patternOverrides: {},
+    fireStyle: useSessionStore.getInitialState().fireStyle,
+    fieryBindu: false,
     visualScale: 1,
     calibratedAt: null,
     lastSession: null,
@@ -24,9 +27,37 @@ beforeEach(() => {
 })
 
 describe('useSessionStore', () => {
+  it('remembers the fire and optional corona independently of the practice', async () => {
+    const store = useSessionStore.getState()
+    store.setFireStyle('spire')
+    store.toggleFieryBindu()
+    store.selectPattern(sama)
+    await useSessionStore.persist.rehydrate()
+    expect(useSessionStore.getState()).toMatchObject({ fireStyle: 'spire', fieryBindu: true })
+  })
+
+  it('falls back to Helios and a plain bindu for old or invalid saved data', () => {
+    const merge = useSessionStore.persist.getOptions().merge!
+    for (const saved of [{}, { fireStyle: 'unknown', fieryBindu: 'false' }]) {
+      expect(merge(saved, useSessionStore.getInitialState())).toMatchObject({ fireStyle: 'helios', fieryBindu: false })
+    }
+  })
+
   describe('pattern selection', () => {
-    it('defaults to nimilita', () => {
-      expect(useSessionStore.getState().selectedPattern.id).toBe('nimilita')
+    it('defaults to Trataka with Helios on a fresh visit', () => {
+      expect(useSessionStore.getInitialState().selectedPattern).toBe(trataka)
+      expect(useSessionStore.getInitialState().fireStyle).toBe('helios')
+    })
+
+    it('remembers a bells-only choice independently for each practice', () => {
+      const { selectPattern, setBellsOnly } = useSessionStore.getState()
+      selectPattern(trataka)
+      setBellsOnly(true)
+      selectPattern(sama)
+      expect(useSessionStore.getState().bellsOnly).toBe(false)
+      selectPattern(trataka)
+      expect(useSessionStore.getState().bellsOnly).toBe(true)
+      expect(useSessionStore.getState().soundEnabled).toBe(true)
     })
 
     it('changes pattern and loads default session duration', () => {
@@ -336,10 +367,10 @@ describe('useSessionStore', () => {
     })
 
     it('every pattern has valid defaultBackground', () => {
-      const validBg = ['zen', 'aura', 'ripples', 'fibonacci', 'seed-of-life', 'mandala', 'flower-of-life', 'metatrons-cube', 'penrose', 'moire', 'standing-wave', 'perlin-flow', 'chladni', 'spiral-moire']
       const validRot = ['none', 'cw', 'ccw']
       for (const p of allPatterns) {
-        expect(validBg).toContain(p.defaultBackground)
+        expect(allBackgroundPatterns).toContain(p.defaultBackground)
+        expect(allBackgroundPatterns).toContain(p.thumbnailBackground)
         expect(validRot).toContain(p.defaultBackgroundRotation)
       }
     })

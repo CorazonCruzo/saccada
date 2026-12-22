@@ -10,12 +10,13 @@ export type {
   PatternCategory,
   BinduColorToken,
   BackgroundPatternId,
+  PracticeScene,
   BackgroundRotation,
   SessionType,
   EvidenceLevel,
 } from './types'
 
-export { allBackgroundPatterns, rotatableBackgrounds } from './types'
+export { allBackgroundPatterns, rotatableBackgrounds, isPracticeScene, canRotateBackground } from './types'
 
 export { allPatterns, patternsById } from './configs'
 export {

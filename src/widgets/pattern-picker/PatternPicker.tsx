@@ -1,3 +1,5 @@
+import { FacetHeart } from '@/shared/ui/FacetHeart'
+import { isAtlantis } from '@/shared/config/edition'
 import { useState } from 'react'
 import { Heart } from 'lucide-react'
 import { allPatterns, type PatternConfig } from '@/entities/pattern'
@@ -35,12 +37,12 @@ export function PatternPicker({ onSelect }: { onSelect: (p: PatternConfig) => vo
   return (
     <section>
       <div className="library-heading">
-        <h1 className="sr-only">{t.home.library}</h1>
+        <h2>{t.home.practices}</h2>
         <div className="filters" role="group" aria-label={t.home.library}>
           {filters.map(key => (
             <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
               {key === 'favorites'
-                ? <><Heart size={16} /><span>{t.home.favorites}</span></>
+                ? <>{isAtlantis ? <FacetHeart size={18} filled={filter === key} /> : <Heart size={16} />}<span>{t.home.favorites}</span></>
                 : t.categories[key]}
             </button>
           ))}

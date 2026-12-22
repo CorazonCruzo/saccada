@@ -46,6 +46,25 @@ export interface Translation {
     preview: string
     aboutLink: string
   }
+  gaze: {
+    link: string
+    title: string
+    motion: string
+    still: string
+    privacy: string
+    demo: string
+    near: string
+    far: string
+    setup: string
+    waiting: string
+    retry: string
+    copied: string
+    brave: string
+    missing: string
+    busy: string
+    insecure: string
+    startup: string
+  }
   onboarding: {
     slides: Array<{ title: string; body: string }>
     prev: string
@@ -54,6 +73,8 @@ export interface Translation {
     skip: string
   }
   session: {
+    pause: string
+    stop: string
     paused: string
     sessionComplete: string
     resume: string
@@ -96,6 +117,14 @@ export interface Translation {
     dontShowAgain: string
   }
   sessionSettings: {
+    fire: {
+      sun: string
+      helios: string
+      bonfire: string
+      spire: string
+      candle: string
+      bindu: string
+    }
     title: string
     timerMode: string
     stopwatchMode: string
@@ -105,6 +134,10 @@ export interface Translation {
     visualScale: string
     visualScaleHint: string
     sound: string
+    listen: string
+    stopSample: string
+    bellsOnly: string
+    bellGuide: string
     volume: string
     headphonesRecommended: string
     haptic: string

@@ -7,7 +7,7 @@ interface ContextualHintProps {
   /** Show condition (checked on mount). Hint won't render if false or already dismissed. */
   show: boolean
   /** Position on screen */
-  position?: 'top' | 'bottom' | 'center'
+  position?: 'top' | 'bottom' | 'center' | 'inline'
   /** Auto-dismiss after N ms (0 = no auto-dismiss) */
   timeoutMs?: number
   /** Content override. If not provided, uses i18n key `hints.<id>` */
@@ -50,9 +50,10 @@ export function ContextualHint({ id, show, position = 'bottom', timeoutMs = 0, c
     position === 'center' ? 'inset-0 flex items-center justify-center' :
     'bottom-20 inset-x-0'
 
+  const placement = position === 'inline' ? 'mt-6' : `fixed z-[150] px-4 ${posClass}`
   return (
     <div
-      className={`pointer-events-none fixed z-[150] px-4 transition-opacity duration-300 ${posClass} ${
+      className={`pointer-events-none transition-opacity duration-300 ${placement} ${
         fadeOut ? 'opacity-0' : 'opacity-100'
       }`}
     >
@@ -65,7 +66,6 @@ export function ContextualHint({ id, show, position = 'bottom', timeoutMs = 0, c
           {content}
         </p>
         <button
-          onClick={close}
           className="mt-1.5 block w-full cursor-pointer text-center font-heading text-[10px] font-bold tracking-wider text-text-muted transition-colors hover:text-text-bright sm:mt-2 sm:text-xs"
         >
           OK

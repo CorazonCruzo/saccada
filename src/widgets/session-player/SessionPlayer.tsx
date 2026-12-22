@@ -1,7 +1,9 @@
 import { useRef, useEffect, useCallback } from 'react'
-import type { PatternConfig, BackgroundPatternId, BackgroundRotation } from '@/entities/pattern'
+import { type PatternConfig, type BackgroundPatternId, type BackgroundRotation, isPracticeScene } from '@/entities/pattern'
+import { useSessionStore } from '@/entities/session'
+import { isAtlantis } from '@/shared/config/edition'
 import { setupCanvas } from '@/shared/lib/canvas'
-import { useAnimationLoop, type FrameInfo } from '@/features/animation'
+import { PracticeBackground, useAnimationLoop, type FrameInfo } from '@/features/animation'
 import { type AudioEngine } from '@/features/audio'
 import { createEdgeDetector } from '@/features/haptics'
 
@@ -38,6 +40,12 @@ export function SessionPlayer({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const edgeDetectorRef = useRef(createEdgeDetector())
+  const star = useSessionStore(s => s.fireStyle === 'helios' || s.fireStyle === 'sun')
+  // The star is a small texture. Supersampling the transparent space around
+  // it is expensive on phones. Leave any line art at its own resolution.
+  const starLayer = isAtlantis && pattern.visual === 'flame' && star &&
+    (backgroundPattern === 'zen' || isPracticeScene(backgroundPattern))
+  const maxDpr = starLayer ? 1.5 : Infinity
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -45,11 +53,11 @@ export function SessionPlayer({
     if (!canvas || !container) return
 
     // The opening dialog scales from 95%. Measure layout before transforms.
-    const handleResize = () => setupCanvas(canvas, container.clientWidth, container.clientHeight)
+    const handleResize = () => setupCanvas(canvas, container.clientWidth, container.clientHeight, maxDpr)
     handleResize()
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
-      setupCanvas(canvas, width, height)
+      setupCanvas(canvas, width, height, maxDpr)
     })
     observer.observe(container)
     // Pixel density can change even when the CSS dimensions stay the same.
@@ -58,19 +66,20 @@ export function SessionPlayer({
       observer.disconnect()
       window.removeEventListener('resize', handleResize)
     }
-  }, [])
+  }, [maxDpr])
 
   // Per-frame callback: audio pan/pitch sync + haptic edge detection + dot position forwarding
   const onFrame = useCallback((info: FrameInfo) => {
     if (audioEngine && soundEnabled) {
       audioEngine.setPan(info.dotXNormalized)
       audioEngine.setPitchBend(info.dotYNormalized)
+      audioEngine.setPulseSpeed(speed * (speedMultiplierRef?.current ?? 1))
     }
     if (hapticEnabled) {
       edgeDetectorRef.current(info.dotXNormalized)
     }
     onDotMove?.(info.dotX, info.dotY, info.canvasW, info.canvasH, info.phaseIndex, info.phaseType)
-  }, [audioEngine, soundEnabled, hapticEnabled, onDotMove])
+  }, [audioEngine, soundEnabled, speed, speedMultiplierRef, hapticEnabled, onDotMove])
 
   // Trataka without sound: keep flame visible during eyes-closed (no audio bell to signal)
   const keepVisualDuringEyesClosed = pattern.visual === 'flame' && !soundEnabled
@@ -97,9 +106,12 @@ export function SessionPlayer({
     <div
       ref={containerRef}
       className={className}
-      style={{ width: '100%', height: '100%', background: 'var(--saccada-bg-canvas)' }}
+      style={{ position: 'relative', overflow: 'hidden', width: '100%', height: '100%', background: 'var(--player-background, var(--saccada-bg-canvas))' }}
     >
-      <canvas ref={canvasRef} style={{ display: 'block' }} />
+      {isPracticeScene(backgroundPattern) && (
+        <PracticeBackground scene={backgroundPattern} pattern={pattern} rotation={backgroundRotation} playing={isPlaying} scale={visualScale} />
+      )}
+      <canvas ref={canvasRef} style={{ display: 'block', position: 'relative' }} />
     </div>
   )
 }

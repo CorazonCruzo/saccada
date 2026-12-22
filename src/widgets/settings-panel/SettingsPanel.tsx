@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useSessionStore } from '@/entities/session'
-import { type BackgroundRotation, allBackgroundPatterns, rotatableBackgrounds } from '@/entities/pattern'
+import { type BackgroundRotation, allBackgroundPatterns, canRotateBackground } from '@/entities/pattern'
 import { checkCameraPermission, requestCameraAccess } from '@/features/eye-tracking'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
@@ -215,7 +215,7 @@ export function SettingsPanel({ open, onOpenChange, onStart }: SettingsPanelProp
                 </button>
               ))}
             </div>
-            {backgroundPattern !== 'zen' && rotatableBackgrounds.has(backgroundPattern) && (
+            {canRotateBackground(backgroundPattern, selectedPattern.trajectory) && (
               <div className="mt-2 flex items-center gap-2">
                 <span className="font-heading text-[10px] tracking-wide text-text-dim">{t.sessionSettings.backgroundRotation}</span>
                 {(['ccw', 'none', 'cw'] as BackgroundRotation[]).map((rot) => (

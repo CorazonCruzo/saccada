@@ -20,6 +20,25 @@ export const fr: Translation = {
     aboutLink: '\u00C0 propos de Saccada',
   },
 
+  gaze: {
+    link: 'Caméra et rythme',
+    title: 'Le point vous attend',
+    motion: 'La caméra estime où vous regardez. Si votre regard prend du retard, le point ralentit. Quand vous le rattrapez, il retrouve la vitesse choisie.',
+    still: 'Pendant la fixation, la cible reste immobile. Avec assez de données, vous verrez ensuite une carte du regard.',
+    privacy: 'La caméra est facultative. Le navigateur traite la vidéo et conserve les coordonnées du regard sur cet appareil.',
+    demo: 'Démo sans caméra',
+    near: 'Je suis le point',
+    far: 'Je prends du retard',
+    setup: 'Configurer la caméra',
+    waiting: 'En attente de la caméra…',
+    retry: 'Réessayer',
+    copied: 'Copié',
+    brave: 'Collez cette adresse dans un nouvel onglet Brave. Autorisez les demandes de caméra, retirez ce site de la liste des sites bloqués et réessayez.',
+    missing: 'Caméra introuvable. Vérifiez la connexion et la caméra choisie dans le navigateur.',
+    busy: 'La caméra est peut-être occupée. Fermez les autres applications qui l’utilisent et réessayez.',
+    insecure: 'Ouvrez le site via HTTPS ou localhost pour utiliser la caméra.',
+    startup: 'Le suivi n’a pas pu démarrer. Vérifiez la connexion et réessayez.',
+  },
   onboarding: {
     slides: [
       {
@@ -32,7 +51,7 @@ export const fr: Translation = {
       },
       {
         title: 'Mieux avec un casque',
-        body: 'Le son se déplace de l\'écouteur gauche au droit en synchronisation avec le point. Les battements binauraux créent des ondes thêta pour un traitement profond. Le mode drone crée une toile de fond méditative. Tout le son est synthétisé en temps réel — pas de fichiers audio, fonctionne hors ligne.',
+        body: 'Avant de commencer, écoutez le son et réglez le volume. Pour les exercices avec des phases yeux fermés, vous pouvez garder uniquement les cloches.',
       },
       {
         title: 'Un outil, pas un remède',
@@ -50,6 +69,8 @@ export const fr: Translation = {
   },
 
   session: {
+    pause: 'Pause',
+    stop: 'Terminer la séance',
     paused: 'EN PAUSE',
     sessionComplete: 'Session termin\u00E9e',
     resume: 'Reprendre',
@@ -96,6 +117,7 @@ export const fr: Translation = {
   },
 
   sessionSettings: {
+    fire: { sun: 'Soleil', helios: 'Hélios', bonfire: 'Feu', spire: 'Aurore', candle: 'Bougie', bindu: 'Bindu de feu' },
     title: 'Param\u00E8tres de session',
     timerMode: 'Minuterie',
     stopwatchMode: 'Chronom\u00E8tre',
@@ -105,6 +127,10 @@ export const fr: Translation = {
     visualScale: '\u00C9chelle visuelle',
     visualScaleHint: 'Taille du fond, du bindu et de la flamme. Aussi +/- pendant la session.',
     sound: 'Son',
+    listen: 'Écouter',
+    stopSample: 'Arrêter',
+    bellsOnly: 'Cloches seules',
+    bellGuide: 'Fermez les yeux à un coup de cloche. Ouvrez-les à deux.',
     volume: 'Volume',
     headphonesRecommended: 'Casque recommand\u00E9',
     haptic: 'Vibration',
@@ -114,7 +140,7 @@ export const fr: Translation = {
     calibrated: 'Calibr\u00E9',
     recalibrate: 'Recalibrer',
     cameraNotAvailable: 'Cam\u00E9ra non disponible',
-    cameraDenied: 'Acc\u00E8s \u00E0 la cam\u00E9ra refus\u00E9. V\u00E9rifiez les autorisations (ic\u00F4ne de cadenas).',
+    cameraDenied: 'Accès à la caméra refusé. Vérifiez les autorisations de ce site dans le navigateur et celles du système.',
     beginSession: 'D\u00E9marrer la session',
     background: 'Arri\u00E8re-plan',
     backgroundRotation: 'Animation',
@@ -161,7 +187,7 @@ export const fr: Translation = {
     modeClick: 'Avec clic',
     faceNotDetected: 'Visage non d\u00E9tect\u00E9',
     smallScreenTitle: '\u00C9cran trop petit',
-    smallScreenMessage: 'La calibration n\u00E9cessite un \u00E9cran d\u2019au moins 768px. Utilisez un ordinateur ou une tablette.',
+    smallScreenMessage: 'Pour calibrer, utilisez un ordinateur avec une fenêtre d’au moins 768 × 500. Sur téléphone, pratiquez sans caméra.',
   },
 
   notFound: {
@@ -303,9 +329,9 @@ export const fr: Translation = {
     ideaTitle: 'L\u2019id\u00E9e',
     ideaBody: 'Trois traditions, séparées par des millénaires, sont arrivées indépendamment au même constat : les mouvements oculaires rythmiques modifient l’état de conscience. Les danseurs classiques indiens entraînent 8 types de mouvements oculaires depuis plus de 2000 ans (Drishti Bheda du Natya Shastra, ~IIe siècle av. J.-C.). En 1989, la psychologue Francine Shapiro a constaté que les mouvements oculaires horizontaux réduisent la vivacité et la charge émotionnelle des souvenirs — l’EMDR était né. Des neuroscientifiques ont proposé que les deux pourraient être liés à la manière dont le cerveau traite l’information pendant le sommeil paradoxal, mais cette hypothèse n’a pas encore été testée. Saccada est le premier outil qui réunit les trois traditions et indique honnêtement ce qui est démontré.',
     soundTitle: 'Son',
-    soundBody: 'Tout le son est synth\u00E9tis\u00E9 en temps r\u00E9el via l\u2019API WebAudio. Sans fichiers audio \u2014 fonctionne hors ligne. Quatre modes : stimulation bilat\u00E9rale (le son se d\u00E9place gauche\u2194droite avec le point), battements binauraux (ondes th\u00EAta 4\u20138 Hz, casque obligatoire), bourdon (synth\u00E8se de tanpura \u2014 fond m\u00E9ditatif enveloppant), pulsation rythmique. Les fr\u00E9quences sont choisies sur la base de recherches \u2014 d\u00E9tails dans le panneau d\u2019info de chaque sch\u00E9ma.',
+    soundBody: 'Le son suit le point ou marque une pulsation douce. Des accords tenus accompagnent le regard fixe. En mode binaural, chaque oreille reçoit une note distincte. Le son est créé sur votre appareil et fonctionne hors ligne.',
     eyeTrackingTitle: 'Suivi oculaire',
-    eyeTrackingBody: 'Votre cam\u00E9ra analyse la position du regard en temps r\u00E9el. La vitesse du point s\u2019adapte automatiquement : si votre regard prend du retard, le point ralentit. Apr\u00E8s chaque session, vous obtenez une carte thermique et un score de concentration. Recalibrez lorsque vous changez de position, rouvrez votre ordinateur ou changez d\u2019\u00E9clairage. Limitations : bureau uniquement, Chrome et Firefox. Non pris en charge dans Safari, iOS ou sur mobile. La vid\u00E9o est trait\u00E9e localement \u2014 les donn\u00E9es cam\u00E9ra ne quittent jamais votre appareil.',
+    eyeTrackingBody: 'La caméra estime où vous regardez. Si votre regard prend du retard, le point ralentit. Quand vous le rattrapez, il retrouve la vitesse choisie. Pendant la fixation, la cible reste immobile. Avec assez de données, vous verrez ensuite une carte du regard. La caméra est facultative. Le navigateur traite la vidéo et conserve les coordonnées du regard sur cet appareil. Pour calibrer, utilisez un ordinateur avec une fenêtre d’au moins 768 × 500. Sur téléphone, pratiquez sans caméra.',
     evidenceTitle: '\u00C9vidence et honn\u00EAtet\u00E9',
     evidenceBody: 'Certains schémas de Saccada reposent sur des protocoles bien étudiés. D’autres sont des hypothèses. J’indique le niveau de preuve pour chaque schéma : « recherché » (des études cliniques existent), « préliminaire » (au moins une petite étude directe de la pratique elle-même ; petits échantillons), « hypothèse » (chaîne logique fondée sur des recherches connexes, mais non testée directement). Il m’importe d’être honnête sur ce qui est démontré et sur ce qui reste une simple idée.',
     controlsTitle: 'Commandes',
@@ -333,6 +359,8 @@ export const fr: Translation = {
   },
 
   backgroundName: {
+    dial: 'Astrolabe',
+    silk: 'Soie',
     zen: 'Zen',
     aura: 'Aura',
     ripples: 'Ondulations',
@@ -355,7 +383,7 @@ export const fr: Translation = {
       description: 'Regard fixe stable. Fixation douce pour la concentration et le calme.',
       instruction: 'Asseyez-vous confortablement. Regardez le point lumineux au centre de l\u2019\u00E9cran sans d\u00E9tourner le regard. Laissez le clignement devenir rare, sans vous forcer. Gardez la t\u00EAte immobile. Respirez lentement et r\u00E9guli\u00E8rement. Quand l\u2019attention s\u2019\u00E9gare, ramenez-la doucement au point.',
       effect: 'Apaisement du flux de pens\u00E9es, concentration accrue, sentiment de centrage. Apr\u00E8s la session, une perception \u00E9largie peut se manifester bri\u00E8vement.',
-      soundProfile: '196 Hz (G3) \u00b7 drone ambiant avec intervalles harmoniques \u00b7 bol chantant toutes les 35 s marque le temps',
+      soundProfile: 'Cordes tenues et quelques notes de bol chantant',
       origins: 'Dans le Natya Shastra, Sama est d\u00E9crit comme le regard utilis\u00E9 au d\u00E9but d\u2019une danse et pour repr\u00E9senter les divinit\u00E9s. C\u2019est une pratique fondamentale de fixation du regard, proche du Trataka des textes yogiques.',
       benefits: ['concentration', 'calme', 'clart\u00E9 mentale', 'ancrage'],
       phases: [
@@ -372,7 +400,7 @@ export const fr: Translation = {
       description: 'Regard circulaire large. Entraînement de la poursuite fluide et de la vision périphérique.',
       instruction: 'Suivez le point des yeux dans son mouvement circulaire. Gardez la t\u00EAte immobile : seuls les yeux bougent. Cherchez un mouvement fluide, sans \u00E0-coups. Remarquez ce qui se passe avec votre vision p\u00E9riph\u00E9rique.',
       effect: 'Élargissement du champ de perception, sensation que l’espace autour de vous s’ouvre. Entraînement de la poursuite circulaire fluide. Si vous avez le mal des transports ou des migraines, le mouvement circulaire peut être inconfortable : commencez lentement.',
-      soundProfile: '396 Hz \u00b7 pulsation rythmique \u00e0 60 BPM \u00b7 synchronis\u00e9e avec le mouvement circulaire',
+      soundProfile: 'Quatre pulsations douces par tour',
       origins: 'Alokita est d\u00E9crit dans le Natya Shastra comme un large regard englobant. Dans la danse, il exprime la surprise et l\u2019exploration de l\u2019espace. Les mouvements circulaires des yeux sollicitent les six muscles oculaires.',
       benefits: ['vision p\u00E9riph\u00E9rique', 'conscience spatiale', 'r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'activation vestibulaire'],
       phases: [
@@ -390,7 +418,7 @@ export const fr: Translation = {
       description: 'Regard lat\u00E9ral doux. Stimulation bilat\u00E9rale de faible amplitude pour d\u00E9butants.',
       instruction: 'Le point se d\u00E9place de gauche \u00E0 droite avec une petite amplitude. Suivez-le des yeux sans tourner la t\u00EAte. C\u2019est une version douce de la stimulation bilat\u00E9rale \u2014 id\u00E9ale pour commencer.',
       effect: 'R\u00E9duction douce de l\u2019anxi\u00E9t\u00E9. Moins intense que la stimulation bilat\u00E9rale compl\u00E8te. Adapt\u00E9 pour une premi\u00E8re exp\u00E9rience ou les jours o\u00F9 l\u2019amplitude compl\u00E8te semble excessive.',
-      soundProfile: '396 Hz \u00b7 panoramique bilat\u00e9ral synchronis\u00e9 avec le mouvement du point \u00b7 casque recommand\u00e9',
+      soundProfile: 'Un son chaud accompagne le regard',
       origins: 'Sachi est le regard lat\u00E9ral dans la danse indienne, l\u2019un des plus expressifs. Utilis\u00E9 pour transmettre des \u00E9motions subtiles. En contexte EMDR : saccades raccourcies, mode de stimulation plus doux.',
       benefits: ['r\u00E9duction douce de l\u2019anxi\u00E9t\u00E9', 'adapt\u00E9 aux d\u00E9butants', 'traitement \u00E9motionnel'],
       phases: [
@@ -409,7 +437,7 @@ export const fr: Translation = {
       description: 'Mouvement oculaire lat\u00E9ral. Stimulation bilat\u00E9rale principale, identique \u00E0 l\u2019EMDR.',
       instruction: 'Mode principal de stimulation bilat\u00E9rale. Le point se d\u00E9place de gauche \u00E0 droite : suivez-le des yeux sans tourner la t\u00EAte. Pendant les pauses, observez simplement les pens\u00E9es, images ou sensations qui surgissent. N\u2019analysez pas, observez.',
       effect: 'Réduction de la vivacité et de la charge émotionnelle d’un souvenir que vous gardez à l’esprit pendant les mouvements. Une sensation de décharge. En laboratoire, l’effet sur la vivacité de l’image est important (d ≈ 0,9) ; en clinique, il est modéré (d ≈ 0,4).',
-      soundProfile: '285 Hz (C#4/D\u266d4) \u00b7 panoramique bilat\u00e9ral synchronis\u00e9 avec le mouvement du point \u00b7 l\u00e9ger d\u00e9saccord pour la chaleur \u00b7 casque recommand\u00e9',
+      soundProfile: 'Un son clair suit le point de gauche à droite',
       origins: 'Pralokita : mouvements oculaires latéraux du Natya Shastra. Identiques à la stimulation bilatérale de l’EMDR (Shapiro, 1989). Trois traditions sont arrivées indépendamment au même mouvement : la danse indienne, la recherche sur le sommeil paradoxal, la psychothérapie clinique. Un mécanisme commun est une hypothèse, pas un fait établi.',
       benefits: ['r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'traitement des traumatismes', 'r\u00E9gulation \u00E9motionnelle', 'reconsolidation de la m\u00E9moire'],
       phases: [
@@ -430,7 +458,7 @@ export const fr: Translation = {
       description: 'Fixation les yeux mi-clos. Relaxation profonde après un travail intense.',
       instruction: 'Abaissez doucement les paupi\u00E8res : pas compl\u00E8tement, \u00E0 mi-chemin. Dirigez un regard doux et flou vers le point faiblement lumineux. N\u2019essayez pas de voir nettement. Respirez lentement. Laissez l\u2019attention se tourner vers l\u2019int\u00E9rieur.',
       effect: 'Relaxation profonde, activation réduite. Utile après un travail intense (par exemple après Pralokita). Détend les muscles du visage et de la mâchoire.',
-      soundProfile: '130.81 Hz (C3) \u00b7 drone multicouche avec quinte et octave \u00b7 bruit rose subtil \u00b7 lent gonflement de volume comme la respiration',
+      soundProfile: 'Une quinte grave et un léger bruissement',
       origins: 'Nimilita signifie \u00AB yeux mi-clos \u00BB. Dans le Natya Shastra : un regard dirig\u00E9 vers le c\u0153ur. Utilis\u00E9 pour repr\u00E9senter la m\u00E9ditation, la pri\u00E8re, la paix divine. R\u00E9duire la stimulation visuelle active le parasympathique.',
       benefits: ['relaxation profonde', 'activation parasympathique', 'r\u00E9cup\u00E9ration apr\u00E8s traitement', 'concentration int\u00E9rieure'],
       phases: [
@@ -447,7 +475,7 @@ export const fr: Translation = {
       description: 'Regard vers le haut. Mouvement vertical avec biais sup\u00E9rieur pour la visualisation.',
       instruction: 'Le point se d\u00E9place verticalement avec une emphase vers le haut. Suivez-le des yeux. Ce sch\u00E9ma est associ\u00E9 \u00E0 la visualisation et \u00E0 l\u2019imagination. Laissez les images venir librement.',
       effect: 'Stimulation verticale douce orientée vers le haut. Certaines personnes rapportent des images spontanées. Se combine bien avec l’intention de se souvenir de quelque chose d’agréable.',
-      soundProfile: '432 Hz (A4) \u00b7 pulsation rythmique \u00e0 50 BPM \u00b7 l\u00e9ger glissement de hauteur \u00e0 chaque pulsation \u00b7 synchronis\u00e9e avec le mouvement vertical',
+      soundProfile: 'La note monte doucement avec le point',
       origins: 'Ullokita est le regard vers le haut dans le Natya Shastra. Utilis\u00E9 pour repr\u00E9senter les \u00EAtres c\u00E9lestes, la pri\u00E8re, la r\u00E9miniscence. Les mouvements oculaires verticaux activent les muscles droits sup\u00E9rieurs et inf\u00E9rieurs.',
       benefits: ['visualisation', 'acc\u00E8s \u00E0 la m\u00E9moire', 'imagination', 'construction de ressources positives'],
       phases: [
@@ -465,7 +493,7 @@ export const fr: Translation = {
       description: 'Saccades verticales rapides, comme pendant le sommeil paradoxal. Stimulation intense de l’attention.',
       instruction: 'C’est un schéma rapide : le point monte et descend à un rythme accéléré. Suivez-le des yeux sans forcer ; si vous ne suivez pas, ce n’est pas grave. Pendant les pauses, détendez les yeux. En cas de mal des transports, de migraine ou de fatigue oculaire, choisissez un schéma plus lent.',
       effect: 'Une double tâche intense pour l’attention. Peut donner une sensation de « traitement », comme si le cerveau triait l’information. Une fatigue oculaire après la session est possible.',
-      soundProfile: 'Battements binauraux : 200 Hz + 206 Hz \u00b7 diff\u00e9rence de 6 Hz en gamme th\u00eata \u00b7 casque requis pour l\u2019effet binaural',
+      soundProfile: 'Une note par oreille, avec un écart de 6 Hz',
       origins: 'Anuvritta : mouvements oculaires verticaux rapides du Natya Shastra. Ils ressemblent extérieurement aux mouvements oculaires du sommeil paradoxal. Stickgold (2002) a supposé que l’EMDR reproduit le mécanisme du sommeil paradoxal à l’état de veille ; cette hypothèse n’a pas été testée directement.',
       benefits: ['simulation REM', 'traitement m\u00E9moriel', 'd\u00E9charge \u00E9motionnelle', 'clart\u00E9 cognitive'],
       phases: [
@@ -486,7 +514,7 @@ export const fr: Translation = {
       description: 'Regard vers le bas. Mouvement vertical d\u2019ancrage pour la conscience corporelle.',
       instruction: 'Le point se d\u00E9place verticalement avec une emphase vers le bas. Suivez-le des yeux. Pr\u00EAtez attention aux sensations corporelles : lourdeur, chaleur, contact avec la surface. Ce sch\u00E9ma aide \u00E0 s\u2019ancrer.',
       effect: 'Diriger l’attention vers le bas et vers les sensations corporelles : poids, chaleur, contact avec le support. Bien après un travail émotionnel intense.',
-      soundProfile: '196 Hz (G3) \u00b7 pulsation rythmique \u00e0 45 BPM \u00b7 couche de sub-basse \u00e0 65 Hz pour la profondeur d\u2019ancrage',
+      soundProfile: 'Une octave grave et deux pulsations par cycle',
       origins: 'Avalokita : le regard descendant du Natya Shastra. Exprime l\u2019humilit\u00E9, la contemplation, le lien avec la terre. En psychoth\u00E9rapie somatique, le regard vers le bas aide \u00E0 d\u00E9placer l\u2019attention des pens\u00E9es vers les sensations corporelles.',
       benefits: ['ancrage', 'conscience corporelle', 'r\u00E9duction de la dissociation', 'traitement somatique'],
       phases: [
@@ -501,14 +529,14 @@ export const fr: Translation = {
 
     trataka: {
       name: 'Trataka',
-      description: 'Contemplation de la flamme. Entra\u00EEnement de la concentration avec observation de l\u2019image r\u00E9manente.',
+      description: 'Contemplation de la lumière à l’écran. Entra\u00EEnement de la concentration avec observation de l\u2019image r\u00E9manente.',
       instruction: 'Une pratique classique de fixation du regard sur la flamme. Regardez la flamme avec douceur ; clignez quand vous le souhaitez, larmes et brûlure ne sont pas nécessaires. Après une ou deux minutes, fermez les yeux et observez l’image rémanente : une tache colorée derrière les paupières closes. N’essayez pas de la retenir, observez seulement. Si vos yeux sont secs, raccourcissez la session.',
       effect: 'Concentration profonde. Observer l’image rémanente est une visualisation naturelle sans effort. De petites études montrent une meilleure attention et moins d’anxiété ; les données sur le sommeil sont contradictoires.',
-      soundProfile: '164.81 Hz (E3) \u00b7 drone chaud avec tierce majeure et quinte \u00b7 bruit rose subtil \u00b7 d\u00e9rive de hauteur tr\u00e8s lente',
+      soundProfile: 'Ré et la sur plusieurs octaves. Les cordes montent et retombent sur un léger bruissement.',
       origins: 'Trataka est d\u00E9crit dans le Hatha Yoga Pradipika comme l\u2019une des six shatkarmas (pratiques de purification). Les danseurs indiens l\u2019utilisent pour entra\u00EEner un regard fixe et expressif. La flamme est g\u00E9n\u00E9r\u00E9e proc\u00E9duralement sur Canvas.',
       benefits: ['concentration', 'sant\u00E9 oculaire', 'r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'qualit\u00E9 du sommeil', 'visualisation naturelle'],
       phases: [
-        'Regardez la flamme sans cligner. Les larmes sont normales.',
+        'Posez le regard au centre de la lumière à l’écran. Clignez des yeux à votre rythme.',
         'Cloche \u2014 fermez les yeux. Observez l\u2019image r\u00E9manente. La prochaine cloche signifie : ouvrez les yeux.',
         'Cloche \u2014 ouvrez les yeux. Reconcentrez-vous sur la flamme.',
         'Fermez les yeux. L\u2019image peut changer de couleur : c\u2019est normal. La cloche vous dira quand ouvrir.',
@@ -523,7 +551,7 @@ export const fr: Translation = {
       description: 'Stimulation bilat\u00E9rale EMDR standard. La forme la plus \u00E9tudi\u00E9e.',
       instruction: 'Stimulation EMDR standard. Le point se déplace d’un côté à l’autre. Suivez-le des yeux. Pendant les pauses, notez vos pensées, sensations et images. N’essayez pas de contrôler le processus : observez seulement. Travaillez avec des inquiétudes du quotidien, pas avec votre souvenir le plus lourd : cela demande un thérapeute. Si cela devient trop intense, mettez en pause et nommez à voix haute cinq objets autour de vous.',
       effect: 'R\u00E9duction de la charge \u00E9motionnelle des pens\u00E9es anxieuses et des souvenirs. Protocole EMDR standard : la forme la plus \u00E9tudi\u00E9e de stimulation bilat\u00E9rale.',
-      soundProfile: '396 Hz \u00b7 panoramique bilat\u00e9ral synchronis\u00e9 avec le mouvement du point \u00b7 casque recommand\u00e9',
+      soundProfile: 'Un son grave et rond suit le point',
       origins: 'L\u2019EMDR (Eye Movement Desensitization and Reprocessing) a \u00E9t\u00E9 d\u00E9velopp\u00E9 par Francine Shapiro en 1989. Reconnu par l\u2019OMS comme traitement efficace du TSPT.',
       benefits: ['traitement des traumatismes', 'r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'r\u00E9gulation \u00E9motionnelle', 'r\u00E9duction des sympt\u00F4mes de TSPT'],
       phases: [
@@ -546,7 +574,7 @@ export const fr: Translation = {
       description: 'Stimulation bilat\u00E9rale diagonale. Sollicite davantage de muscles oculomoteurs.',
       instruction: 'Variante diagonale de la stimulation bilat\u00E9rale. Le point se d\u00E9place du coin inf\u00E9rieur gauche au coin sup\u00E9rieur droit et inversement. Certains trouvent cette variante plus efficace que l\u2019horizontale.',
       effect: 'Similaire \u00E0 l\u2019EMDR standard, mais avec une composante verticale suppl\u00E9mentaire. Sollicite plus de muscles oculaires. Certains th\u00E9rapeutes utilisent des s\u00E9ries diagonales quand les horizontales ne sont pas assez efficaces.',
-      soundProfile: '396 Hz \u00b7 panoramique bilat\u00e9ral synchronis\u00e9 avec le mouvement diagonal du point \u00b7 casque recommand\u00e9',
+      soundProfile: 'La hauteur et la position stéréo suivent la diagonale',
       origins: 'Variation du protocole EMDR standard. Les mouvements diagonaux sont utilis\u00E9s par certains th\u00E9rapeutes EMDR comme alternative aux mouvements horizontaux.',
       benefits: ['traitement des traumatismes', 'sch\u00E9ma bilat\u00E9ral alternatif', 'activation oculomotrice compl\u00E8te'],
       phases: [
@@ -565,7 +593,7 @@ export const fr: Translation = {
       description: 'Huit lent avec battements th\u00EAta binauraux. Relaxation avant le sommeil.',
       instruction: 'Un sch\u00E9ma lent et doux simulant les mouvements oculaires du sommeil paradoxal. Le point trace un huit. Pas besoin de suivre parfaitement : laissez vos yeux se d\u00E9tendre. Ce mode est destin\u00E9 \u00E0 l\u2019utilisation avant le coucher.',
       effect: 'Relaxation avant le sommeil : un huit lent sans stimulation et des battements binauraux thêta. Un écran avant de dormir nuit en soi à l’endormissement : utilisez le thème sombre, la luminosité minimale et une session courte.',
-      soundProfile: 'Battements binauraux : 180 Hz + 184 Hz \u00b7 diff\u00e9rence de 4 Hz en gamme th\u00eata \u00b7 ton lent et ber\u00e7ant \u00b7 casque requis',
+      soundProfile: 'Un léger bruissement et deux notes graves espacées de 4 Hz',
       origins: 'Inspiré de la recherche sur le sommeil paradoxal et de l’hypothèse de Stickgold sur le rôle des mouvements oculaires dans le transfert des souvenirs émotionnels. Une analogie, pas une reproduction : les mouvements oculaires à l’état de veille n’induisent pas un état de sommeil paradoxal.',
       benefits: ['pr\u00E9paration au sommeil', 'relaxation', 'consolidation de la m\u00E9moire', 'r\u00E9duction du stress'],
       phases: [

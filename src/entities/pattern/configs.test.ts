@@ -95,9 +95,10 @@ describe('Pattern configs', () => {
       expect(pralokita.audioConfig.frequency).not.toBe(emdr.audioConfig.frequency)
     })
 
-    it('Pralokita has bilateralDetune', () => {
+    it('Pralokita colours the note with harmonics without a beating pair', () => {
       const p = patternsById['pralokita']
-      expect(p.audioConfig.bilateralDetune).toBe(2)
+      expect(p.audioConfig.bilateralDetune).toBeUndefined()
+      expect(p.audioConfig.overtones?.length).toBeGreaterThan(0)
     })
 
     it('Sama vs Nimilita: different frequency and color', () => {
@@ -117,10 +118,19 @@ describe('Pattern configs', () => {
       expect(p.audioConfig.pinkNoise).toBe(0.03)
     })
 
-    it('Trataka has pitch LFO and pink noise', () => {
-      const p = patternsById['trataka']
-      expect(p.audioConfig.pitchLFO).toBe(3)
-      expect(p.audioConfig.pinkNoise).toBe(0.02)
+    it('keeps the open fifth in tune throughout Trataka', () => {
+      const { frequency, droneIntervals, droneLevels, pitchLFO } = patternsById.trataka.audioConfig
+      expect(frequency).toBeCloseTo(146.83)
+      expect(droneIntervals).toEqual([1, 1.5, 2, .5, 3])
+      expect(droneLevels?.length).toEqual(droneIntervals?.length)
+      expect(pitchLFO).toBeUndefined()
+    })
+
+    it('uses an integer number of pulses per movement cycle', () => {
+      for (const p of allPatterns.filter(p => p.audioConfig.rhythmBPM)) {
+        const pulses = p.cycleDuration! * p.audioConfig.rhythmBPM! / 60_000
+        expect(pulses).toBeCloseTo(p.trajectory === 'circular' ? 4 : 2)
+      }
     })
 
     it('Ullokita vs Avalokita: different bias, speed, and audio features', () => {
@@ -133,12 +143,12 @@ describe('Pattern configs', () => {
 
     it('Ullokita has pitch bend', () => {
       const p = patternsById['ullokita']
-      expect(p.audioConfig.pitchBendRange).toBe(15)
+      expect(p.audioConfig.pitchBendRange).toBe(4)
     })
 
     it('Avalokita has sub-bass', () => {
       const p = patternsById['avalokita']
-      expect(p.audioConfig.subBass).toBe(65)
+      expect(p.audioConfig.subBass).toBe(p.audioConfig.frequency / 2)
     })
 
     it('Anuvritta is fast (cycle < 1000ms)', () => {

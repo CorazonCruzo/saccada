@@ -1,12 +1,15 @@
-import { useRef, useState } from 'react'
-import { ChevronDown, Play, SlidersHorizontal, Volume2, VolumeX, Info, Vibrate, Eye } from 'lucide-react'
+import { FireSelector } from '@/features/animation'
+import { isAtlantis } from '@/shared/config/edition'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Bell, ChevronDown, Play, SlidersHorizontal, Square, Volume2, VolumeX, Info, Vibrate, Eye, ScanEye } from 'lucide-react'
 import { PatternInfoDialog } from '@/widgets/pattern-picker'
 import { SessionPlayer } from '@/widgets/session-player'
 import { SensitivityNotice } from '@/shared/ui/sensitivity-notice'
 import { useStartSession } from './useStartSession'
+import { useSoundPreview } from './useSoundPreview'
 import { useSessionStore } from '@/entities/session'
-import { type BackgroundRotation, type BackgroundPatternId, allBackgroundPatterns, rotatableBackgrounds } from '@/entities/pattern'
-import { checkCameraPermission, requestCameraAccess } from '@/features/eye-tracking'
+import { type AudioConfig, type BackgroundRotation, type BackgroundPatternId, allBackgroundPatterns, canRotateBackground } from '@/entities/pattern'
+import { CameraHelp, testCamera, type CameraIssue } from '@/features/eye-tracking'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
 import { Slider } from '@/shared/ui/slider'
@@ -30,6 +33,17 @@ import { practiceDuration } from '@/shared/lib/format'
 
 type Step = 'settings' | 'start' | 'preview'
 
+function tuning(config: AudioConfig, locale: string, bellsOnly: boolean) {
+  const { frequency, droneIntervals, binauralDelta, subBass } = config
+  const notes = bellsOnly
+    ? [frequency * 2, frequency * 3]
+    : droneIntervals?.map(ratio => frequency * ratio) ?? [frequency]
+  if (!bellsOnly && binauralDelta) notes.push(frequency + binauralDelta)
+  if (!bellsOnly && subBass) notes.push(subBass)
+  const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  return notes.sort((a, b) => a - b).map(fmt.format).join(' · ') + (locale === 'ru' ? ' Гц' : ' Hz')
+}
+
 interface PreSessionDialogProps {
   initialStep: Step
   onOpenChange: (open: boolean) => void
@@ -38,12 +52,14 @@ interface PreSessionDialogProps {
 export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialogProps) {
   const startSession = useStartSession()
   const sheet = useRef<HTMLDivElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   const {
     selectedPattern,
     sessionDuration, setSessionDuration,
     speed, setSpeed,
     volume, setVolume,
     soundEnabled, toggleSound,
+    bellsOnly, setBellsOnly,
     hapticEnabled, toggleHaptic,
     guidedMode, toggleGuided,
     eyeTrackingEnabled, setEyeTracking,
@@ -53,56 +69,76 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
     backgroundRotation, setBackgroundRotation,
   } = useSessionStore()
 
-  const { t, tp, locale } = useTranslation()
+  const { t, tp, locale, showDevanagari } = useTranslation()
   const patternT = tp(selectedPattern.id)
   const [accepted, setAccepted] = useState(() => useSessionStore.getState().sensitivityDismissed)
   const [step, setStep] = useState<Step>(accepted ? 'settings' : initialStep)
   const showSettings = step === 'settings'
   const [infoOpen, setInfoOpen] = useState(false)
   const [preview, setPreview] = useState(accepted && initialStep === 'preview')
+  const sample = useSoundPreview(preview)
+  const hasBells = selectedPattern.phases.some(phase => phase.type === 'eyes-closed')
   const [advancedOpen, setAdvancedOpen] = useState(false)
-  const [cameraStatus, setCameraStatus] = useState<string | null>(null)
+  const [cameraStatus, setCameraStatus] = useState<CameraIssue | null>(null)
+  const request = useRef(0)
+  useLayoutEffect(() => () => { request.current++ }, [])
   const [cameraLoading, setCameraLoading] = useState(false)
 
+  // Keep the same portal and focus trap when switching between steps.
+  useLayoutEffect(() => {
+    if (sheet.current) sheet.current.scrollTop = 0
+    title.current?.focus({ preventScroll: true })
+  }, [step])
+
+  useLayoutEffect(() => {
+    if (!cameraStatus) return
+    const retry = sheet.current?.querySelector('.camera-help > button')
+    retry?.scrollIntoView?.({ block: 'nearest' })
+  }, [cameraStatus])
+
   async function handleToggleEyeTracking() {
-    if (cameraLoading) return
-    if (eyeTrackingEnabled) {
+    const id = ++request.current
+    setCameraStatus(null)
+    if (eyeTrackingEnabled || cameraLoading) {
+      setCameraLoading(false)
       setEyeTracking(false)
-      setCameraStatus(null)
       return
     }
-    setCameraStatus(null)
+    sample.stop()
     setCameraLoading(true)
-    try {
-      const permission = await checkCameraPermission()
-      if (permission === 'unavailable') { setCameraStatus(t.sessionSettings.cameraNotAvailable); return }
-      if (permission === 'denied') { setCameraStatus(t.sessionSettings.cameraDenied); return }
-      if (permission === 'granted') { setEyeTracking(true); return }
-      const granted = await requestCameraAccess()
-      if (granted) setEyeTracking(true)
-      else setCameraStatus(t.sessionSettings.cameraDenied)
-    } finally {
-      setCameraLoading(false)
-    }
+    const issue = await testCamera()
+    // The dialog may have been closed or the request cancelled while waiting.
+    if (request.current !== id || useSessionStore.getState().selectedPattern.id !== selectedPattern.id) return
+    setCameraLoading(false)
+    setCameraStatus(issue)
+    setEyeTracking(!issue)
   }
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent ref={sheet} key={step} className="session-sheet">
+      <DialogContent ref={sheet} className="session-sheet" onOpenAutoFocus={event => {
+        event.preventDefault()
+        title.current?.focus({ preventScroll: true })
+      }}>
         <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="font-heading text-3xl font-bold">
+          <DialogTitle ref={title} tabIndex={-1} className="font-display text-3xl leading-tight font-medium tracking-tight outline-none">
             {patternT.name}
+            {showDevanagari && selectedPattern.nameDevanagari && (
+              <span className="ml-3 font-devanagari text-lg tracking-normal text-gold" lang="sa">{selectedPattern.nameDevanagari}</span>
+            )}
           </DialogTitle>
           <DialogDescription>{patternT.description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
           {!showSettings && <SensitivityNotice />}
           {showSettings && <>
-            {preview && <div className="h-44 overflow-hidden rounded-xl">
+            {preview && <div className="h-44 overflow-hidden rounded-xl border border-border-ornament">
                 <SessionPlayer pattern={selectedPattern} isPlaying={!infoOpen} speed={speed}
+                  soundEnabled={sample.listening} audioEngine={sample.listening ? sample.engine : null}
                   visualScale={visualScale} backgroundPattern={backgroundPattern}
                   backgroundRotation={backgroundRotation} />
               </div>}
+            {isAtlantis && <FireSelector />}
             <section className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold">{t.preSession.howTo}</h2>
@@ -110,11 +146,12 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
               </div>
               <p className="text-sm leading-relaxed text-text-muted">{patternT.instruction}</p>
               <div className="flex flex-wrap gap-x-6">
-                <button className="flex items-center gap-2 text-sm text-teal" onClick={() => setInfoOpen(true)}>
+                <button className="flex items-center gap-2 text-sm text-teal" onClick={() => { sample.stop(); setInfoOpen(true) }}>
                   <Info size={16} />{t.common.showMore}
                 </button>
                 <button className="flex items-center gap-2 text-sm text-teal" aria-expanded={preview}
                   onClick={() => {
+                    sample.stop()
                     if (!accepted) setStep('preview')
                     else {
                       setPreview(!preview)
@@ -127,20 +164,43 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
               <PatternInfoDialog pattern={selectedPattern} open={infoOpen} onOpenChange={setInfoOpen} />
             </section>
 
+            <section className="camera-setup">
+              <button type="button" className="camera-toggle" role="switch" aria-checked={eyeTrackingEnabled}
+                onClick={handleToggleEyeTracking}>
+                <ScanEye size={21} />
+                <span>{cameraLoading ? t.common.cancel : t.sessionSettings.eyeTracking}</span>
+                <i aria-hidden="true" />
+              </button>
+              <p>{selectedPattern.trajectory === 'fixation' ? t.gaze.still : t.gaze.motion}</p>
+              <p>{t.gaze.privacy}</p>
+              {cameraLoading && <p role="status">{t.gaze.waiting}</p>}
+              {eyeTrackingEnabled && (
+                <div role="status" className="mt-1 flex flex-wrap items-center gap-2 text-teal">
+                  {!calibratedAt ? t.sessionSettings.calibrationNeeded : <>
+                    {t.sessionSettings.calibrated}
+                    <button type="button" className="underline" onClick={() => setCalibratedAt(null)}>
+                      {t.sessionSettings.recalibrate}
+                    </button>
+                  </>}
+                </div>
+              )}
+              {cameraStatus && <CameraHelp issue={cameraStatus} retry={handleToggleEyeTracking} />}
+            </section>
+
             {/* Duration */}
             <div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg bg-bg-surface p-1">
                 <Button
                   variant={sessionDuration > 0 ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => { if (sessionDuration === 0) setSessionDuration(selectedPattern.defaultSessionDuration) }}
+                  size="sm" className="rounded-md"
+                  aria-pressed={sessionDuration > 0} onClick={() => { if (sessionDuration === 0) setSessionDuration(selectedPattern.defaultSessionDuration) }}
                 >
                   {t.sessionSettings.timerMode}
                 </Button>
                 <Button
                   variant={sessionDuration === 0 ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setSessionDuration(0)}
+                  size="sm" className="rounded-md"
+                  aria-pressed={sessionDuration === 0} onClick={() => setSessionDuration(0)}
                 >
                   {t.sessionSettings.stopwatchMode}
                 </Button>
@@ -174,9 +234,9 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
 
             {/* Sound + Volume + Headphones */}
             <div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <button
-                  aria-pressed={soundEnabled} onClick={toggleSound}
+                  aria-pressed={soundEnabled} onClick={() => { sample.stop(); toggleSound() }}
                   className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 transition-all ${
                     soundEnabled ? 'bg-saffron/15 text-saffron' : 'text-text-dim hover:text-text-muted'
                   }`}
@@ -185,25 +245,46 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
                   <span className="font-heading text-sm font-semibold tracking-wide">{t.sessionSettings.sound}</span>
                 </button>
                 {soundEnabled && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-28 flex-1 items-center gap-2">
                     <Slider
                       value={[volume]}
-                      onValueChange={([v]) => setVolume(v)}
+                      onValueChange={([v]) => {
+                        setVolume(v)
+                        if (sample.listening) sample.engine.setVolume((v / 100) ** 2)
+                      }}
                       max={100}
                       step={1}
-                      className="w-32" aria-label={t.sessionSettings.volume}
+                      className="min-w-16 flex-1" aria-label={t.sessionSettings.volume}
                     />
-                    <span className="font-heading text-xs text-turmeric">{volume}%</span>
+                    <span className="w-9 text-right text-xs text-gold tabular-nums">{volume}%</span>
                   </div>
                 )}
-                {soundEnabled && selectedPattern.requiresHeadphones && (
+              </div>
+              {soundEnabled && <>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">
+                  {bellsOnly ? t.sessionSettings.bellGuide : patternT.soundProfile}
+                  <span className="mt-1 block text-xs text-text-muted tabular-nums">{tuning(selectedPattern.audioConfig, locale, bellsOnly)}</span>
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1">
+                  <button type="button" className="sound-sample flex items-center gap-2 text-sm font-semibold text-teal disabled:opacity-40"
+                    aria-pressed={sample.listening} onClick={sample.listen} disabled={!sample.listening && !volume}>
+                    {sample.listening ? <Square size={13} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+                    {sample.listening ? t.sessionSettings.stopSample : t.sessionSettings.listen}
+                  </button>
+                  {hasBells && (
+                    <button type="button" className="bells-only flex items-center gap-2 rounded-full border border-border-ornament px-3 text-[13px] text-text-muted aria-pressed:border-gold/50 aria-pressed:bg-gold/10 aria-pressed:text-gold"
+                      aria-pressed={bellsOnly} onClick={() => { sample.stop(); setBellsOnly(!bellsOnly) }}>
+                      <Bell size={15} fill={bellsOnly ? 'currentColor' : 'none'} />{t.sessionSettings.bellsOnly}
+                    </button>
+                  )}
+                </div>
+                {!bellsOnly && selectedPattern.requiresHeadphones && (
                   <div className="flex items-center gap-1.5">
                     <HeadphonesIcon className="h-4 w-4 text-indigo" />
                     <span className="font-body text-xs text-indigo">{t.sessionSettings.headphonesRecommended}</span>
                   </div>
                 )}
-              </div>
-              {soundEnabled && <p className="mt-2 text-xs leading-relaxed text-text-muted">{patternT.soundProfile}</p>}
+              </>}
             </div>
 
             {/* Advanced settings */}
@@ -267,7 +348,7 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
                         </SelectContent>
                       </Select>
                     </div>
-                    {backgroundPattern !== 'zen' && rotatableBackgrounds.has(backgroundPattern) && (
+                    {canRotateBackground(backgroundPattern, selectedPattern.trajectory) && (
                       <div className="mt-3">
                         <span className="font-heading text-xs tracking-widest text-text-dim uppercase">{t.sessionSettings.backgroundRotation}</span>
                         <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -293,23 +374,6 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
 
                   {/* Guided text */}
                   <ToggleRow label={t.sessionSettings.guided} icon={'\u2630'} active={guidedMode} onToggle={toggleGuided} />
-
-                  {/* Eye Tracking — desktop only */}
-                  <div className="hidden [@media(hover:hover)]:block">
-                    <ToggleRow label={t.sessionSettings.eyeTracking} icon={'\u25CE'} active={eyeTrackingEnabled} onToggle={handleToggleEyeTracking} />
-                    {eyeTrackingEnabled && !calibratedAt && (
-                      <p className="mt-1.5 pl-2 font-body text-xs text-indigo">{t.sessionSettings.calibrationNeeded}</p>
-                    )}
-                    {eyeTrackingEnabled && calibratedAt && (
-                      <div className="mt-1.5 flex items-center gap-2 pl-2">
-                        <p className="font-body text-xs text-teal">{t.sessionSettings.calibrated}</p>
-                        <button onClick={() => setCalibratedAt(null)} className="cursor-pointer font-body text-xs text-text-dim underline transition-colors hover:text-text-muted">
-                          {t.sessionSettings.recalibrate}
-                        </button>
-                      </div>
-                    )}
-                    {cameraStatus && <p className="mt-1.5 pl-2 font-body text-xs text-lotus">{cameraStatus}</p>}
-                  </div>
                 </div>
               )}
             </div>
@@ -321,7 +385,10 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
             <Button variant="outline" className="size-12 rounded-full" aria-label={t.sessionSettings.title}
               onClick={() => { setAccepted(true); setStep('settings') }}><SlidersHorizontal /></Button>
           )}
-          <Button className="h-12 flex-1 rounded-full" disabled={cameraLoading} onClick={() => {
+          <Button className="h-12 flex-1 rounded-full" onClick={() => {
+            request.current++
+            setCameraLoading(false)
+            sample.stop()
             if (step === 'preview') {
               setAccepted(true)
               setPreview(true)
