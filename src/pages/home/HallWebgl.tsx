@@ -204,15 +204,19 @@ void main() {
   float veinMaskDawn = smoothstep(0.16, 0.34, warmDelta) * smoothstep(0.68, 0.95, wallCol.r);
   float veinMask = mix(veinMaskDark, veinMaskDawn, uDaylight) * smoothstep(0.16, 0.36, abs(pUv.x - 0.5));
 
-  // Living energy tide travelling along the carved monolith circuits
+  // Subtle architectural restraint: tone down raw bright gold wall streaks in dark mode
+  // so the monoliths read as wet brutalist stone in twilight mist, not glowing game art.
+  float sideTame = smoothstep(0.24, 0.48, abs(pUv.x - 0.5)) * (1.0 - waterMask) * (1.0 - uDaylight);
+  wallCol = mix(wallCol, wallCol * vec3(0.76, 0.82, 0.88), veinMask * sideTame * 0.42);
+
+  // Living energy tide travelling quietly along the carved monolith circuits
   float sideSign = pUv.x < 0.5 ? -1.0 : 1.0;
   float verticalWave = 0.5 + 0.5 * sin(pUv.y * 12.0 + uTime * 1.15 - abs(pUv.x - 0.5) * 6.0);
   float bilateralWave = 0.5 + 0.5 * sin(uTime * 1.65 + sideSign * 1.5707963);
   float energyPulse = mix(verticalWave, bilateralWave, uBilateral);
-  // Secondary fine travelling spark along the stone channels
   float sparkBand = pow(0.5 + 0.5 * sin(pUv.y * 22.0 + uTime * 2.1 * (1.0 - 0.35 * uBilateral)), 6.0);
   vec3 veinTint = mix(uPrimary, uSecondary, 0.35 + 0.45 * uBilateral);
-  float veinBoost = (0.35 + 0.85 * energyPulse + 0.65 * sparkBand) * mix(0.85, 0.42, uDaylight);
+  float veinBoost = (0.14 + 0.44 * energyPulse + 0.28 * sparkBand) * mix(0.46, 0.26, uDaylight);
   wallCol += veinMask * veinTint * veinBoost * (1.0 - waterMask);
 
   // ── 2. Real 3D Perspective Liquid Water Floor ───────────────────────────
@@ -332,6 +336,10 @@ void main() {
   vec3 lightCanvas = vec3(0.961, 0.945, 0.910); // #f5f1e8
   vec3 canvasCol = mix(darkCanvas, lightCanvas, uDaylight);
 
+  // Subtle side atmospheric vignette & cinema micro-grain for editorial photographic depth
+  float sideVignette = smoothstep(0.32, 0.56, abs(vUv.x - 0.5)) * (1.0 - smoothstep(0.62, 0.96, vUv.y));
+  col = mix(col, canvasCol, sideVignette * mix(0.36, 0.14, uDaylight));
+
   float topShade = smoothstep(0.22, 0.0, vUv.y);
   col = mix(col, mix(vec3(0.02, 0.039, 0.051), vec3(1.0, 0.953, 0.871), uDaylight), topShade * 0.78);
 
@@ -343,6 +351,10 @@ void main() {
   // Seamless fade into the page canvas at the bottom of the hall
   float bottomFade = smoothstep(0.62, 0.99, vUv.y);
   col = mix(col, canvasCol, pow(bottomFade, 1.35));
+
+  // Whisper-subtle organic film micro-grain (eliminates digital banding in gradients)
+  float grain = (hash21(gl_FragCoord.xy + fract(uTime * 0.13) * 100.0) - 0.5) * 0.014;
+  col = clamp(col + grain, 0.0, 1.0);
 
   // Portal immersion dim when diving into practice
   col *= mix(1.0, 0.24, uPortal);
