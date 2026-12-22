@@ -439,7 +439,7 @@ export const fr: Translation = {
       effect: 'Réduction de la vivacité et de la charge émotionnelle d’un souvenir que vous gardez à l’esprit pendant les mouvements. Une sensation de décharge. En laboratoire, l’effet sur la vivacité de l’image est important (d ≈ 0,9) ; en clinique, il est modéré (d ≈ 0,4).',
       soundProfile: 'Un son clair suit le point de gauche à droite',
       origins: 'Pralokita : mouvements oculaires latéraux du Natya Shastra. Identiques à la stimulation bilatérale de l’EMDR (Shapiro, 1989). Trois traditions sont arrivées indépendamment au même mouvement : la danse indienne, la recherche sur le sommeil paradoxal, la psychothérapie clinique. Un mécanisme commun est une hypothèse, pas un fait établi.',
-      benefits: ['r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'traitement des traumatismes', 'r\u00E9gulation \u00E9motionnelle', 'reconsolidation de la m\u00E9moire'],
+      benefits: ['pour les soucis du quotidien', 'régulation émotionnelle', 'charge de la mémoire de travail'],
       phases: [
         'Suivez le point des yeux. T\u00EAte immobile.',
         'Pause. Inspirez profond\u00E9ment.',
@@ -450,7 +450,7 @@ export const fr: Translation = {
         null,
         'Dernier repos. Respirez.',
       ],
-      evidenceDescription: 'Identique à la stimulation bilatérale EMDR. Méta-analyse de Lee et Cuijpers (2013) : 26 essais, 849 participants ; les mouvements oculaires ajoutent un effet modéré en thérapie (d = 0,41) et important en laboratoire (d = 0,74), le plus fort portant sur la vivacité de l’image (d = 0,91). L’OMS reconnaît la thérapie EMDR pour le TSPT ; la contribution des mouvements oculaires eux-mêmes au résultat clinique reste débattue (revue 2023). L’usage autonome sans thérapeute n’a pas été étudié dans des essais randomisés.',
+      evidenceDescription: 'Identique à la stimulation bilatérale EMDR. Méta-analyse de Lee et Cuijpers (2013) : 26 essais, 849 participants ; les mouvements oculaires ajoutent un effet modéré en thérapie (d = 0,41) et important en laboratoire (d = 0,74), le plus fort portant sur la vivacité de l’image (d = 0,91). L’OMS reconnaît la thérapie EMDR pour le TSPT ; la contribution des mouvements oculaires eux-mêmes au résultat clinique reste débattue (revue 2023). En 2025, un petit essai pilote randomisé a testé une série d’applications EMDR utilisées en autonomie (77 participants), mais le taux d’abandon élevé et le conflit d’intérêts des auteurs rendent ses conclusions peu fiables.',
     },
 
     nimilita: {
@@ -516,7 +516,7 @@ export const fr: Translation = {
       effect: 'Diriger l’attention vers le bas et vers les sensations corporelles : poids, chaleur, contact avec le support. Bien après un travail émotionnel intense.',
       soundProfile: 'Une octave grave et deux pulsations par cycle',
       origins: 'Avalokita : le regard descendant du Natya Shastra. Exprime l\u2019humilit\u00E9, la contemplation, le lien avec la terre. En psychoth\u00E9rapie somatique, le regard vers le bas aide \u00E0 d\u00E9placer l\u2019attention des pens\u00E9es vers les sensations corporelles.',
-      benefits: ['ancrage', 'conscience corporelle', 'r\u00E9duction de la dissociation', 'traitement somatique'],
+      benefits: ['ancrage', 'conscience corporelle', 'traitement somatique'],
       phases: [
         'Suivez le point. Mouvements doux vers le bas.',
         'Pause. Observez les sensations : jambes, ventre, souffle.',
@@ -534,7 +534,7 @@ export const fr: Translation = {
       effect: 'Concentration profonde. Observer l’image rémanente est une visualisation naturelle sans effort. De petites études montrent une meilleure attention et moins d’anxiété ; les données sur le sommeil sont contradictoires.',
       soundProfile: 'Ré et la sur plusieurs octaves. Les cordes montent et retombent sur un léger bruissement.',
       origins: 'Trataka est d\u00E9crit dans le Hatha Yoga Pradipika comme l\u2019une des six shatkarmas (pratiques de purification). Les danseurs indiens l\u2019utilisent pour entra\u00EEner un regard fixe et expressif. La flamme est g\u00E9n\u00E9r\u00E9e proc\u00E9duralement sur Canvas.',
-      benefits: ['concentration', 'sant\u00E9 oculaire', 'r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'qualit\u00E9 du sommeil', 'visualisation naturelle'],
+      benefits: ['concentration', 'r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'visualisation naturelle'],
       phases: [
         'Posez le regard au centre de la lumière à l’écran. Clignez des yeux à votre rythme.',
         'Cloche \u2014 fermez les yeux. Observez l\u2019image r\u00E9manente. La prochaine cloche signifie : ouvrez les yeux.',
@@ -553,7 +553,7 @@ export const fr: Translation = {
       effect: 'R\u00E9duction de la charge \u00E9motionnelle des pens\u00E9es anxieuses et des souvenirs. Protocole EMDR standard : la forme la plus \u00E9tudi\u00E9e de stimulation bilat\u00E9rale.',
       soundProfile: 'Un son grave et rond suit le point',
       origins: 'L\u2019EMDR (Eye Movement Desensitization and Reprocessing) a \u00E9t\u00E9 d\u00E9velopp\u00E9 par Francine Shapiro en 1989. Reconnu par l\u2019OMS comme traitement efficace du TSPT.',
-      benefits: ['traitement des traumatismes', 'r\u00E9duction de l\u2019anxi\u00E9t\u00E9', 'r\u00E9gulation \u00E9motionnelle', 'r\u00E9duction des sympt\u00F4mes de TSPT'],
+      benefits: ['pour les soucis du quotidien', 'régulation émotionnelle', 'charge de la mémoire de travail'],
       phases: [
         'Suivez le point.',
         'Inspiration profonde. Que remarquez-vous ?',
@@ -566,7 +566,7 @@ export const fr: Translation = {
         null,
         'Qu\u2019est-ce qui a chang\u00E9 par rapport au d\u00E9but ?',
       ],
-      evidenceDescription: 'L’EMDR est recommandé par l’OMS pour le TSPT (recommandation de 2013, qualité de preuve modérée ; réaffirmée en 2023). Des dizaines d’essais randomisés de la thérapie elle-même. La contribution des mouvements oculaires : solide en laboratoire, débattue en clinique (revue 2023). L’usage autonome sans thérapeute n’a pas été étudié dans des essais randomisés ; les effets indésirables observés en thérapie, comme le débordement, les souvenirs intrusifs et la déconnexion, sont surtout liés au saut de la phase de préparation, que la pratique en solo n’a pas.',
+      evidenceDescription: 'L’EMDR est recommandé par l’OMS pour le TSPT (recommandation de 2013, qualité de preuve modérée ; réaffirmée en 2023). Des dizaines d’essais randomisés de la thérapie elle-même. La contribution des mouvements oculaires : solide en laboratoire, débattue en clinique (revue 2023). En 2025, un petit essai pilote randomisé a testé une série d’applications EMDR utilisées en autonomie (77 participants), mais le taux d’abandon élevé et le conflit d’intérêts des auteurs rendent ses conclusions peu fiables. Les effets indésirables observés en thérapie, comme le débordement, les souvenirs intrusifs et la déconnexion, sont surtout liés au saut de la phase de préparation, que la pratique en solo n’a pas.',
     },
 
     emdr_diagonal: {
@@ -576,7 +576,7 @@ export const fr: Translation = {
       effect: 'Similaire \u00E0 l\u2019EMDR standard, mais avec une composante verticale suppl\u00E9mentaire. Sollicite plus de muscles oculaires. Certains th\u00E9rapeutes utilisent des s\u00E9ries diagonales quand les horizontales ne sont pas assez efficaces.',
       soundProfile: 'La hauteur et la position stéréo suivent la diagonale',
       origins: 'Variation du protocole EMDR standard. Les mouvements diagonaux sont utilis\u00E9s par certains th\u00E9rapeutes EMDR comme alternative aux mouvements horizontaux.',
-      benefits: ['traitement des traumatismes', 'sch\u00E9ma bilat\u00E9ral alternatif', 'activation oculomotrice compl\u00E8te'],
+      benefits: ['charge de la mémoire de travail', 'sch\u00E9ma bilat\u00E9ral alternatif', 'travail des muscles oculaires'],
       phases: [
         'Suivez le point en diagonale.',
         'Pause.',

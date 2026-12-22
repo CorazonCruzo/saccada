@@ -7,6 +7,7 @@ import { useSessionStore } from '@/entities/session'
 import { SessionPlayer } from '@/widgets/session-player'
 import { PatternInfoDialog } from '@/widgets/pattern-picker'
 import { useAudio, detectPhaseTransition } from '@/features/audio'
+import { pulseEyesClose, pulseEyesOpen } from '@/features/haptics'
 import {
   useEyeTracking, CameraHelp, cameraIssue, type CameraIssue,
   GazeLog,
@@ -379,12 +380,17 @@ export default function SessionPage() {
       }
       setCurrentInstruction(text)
     }
-    // Singing bowl strike on eyes-closed transitions
+    // Eyes-closed transitions: singing bowl and vibration work independently,
+    // so the signal to open the eyes still arrives with the sound off.
     const signal = detectPhaseTransition(phaseTransitionStateRef.current, phaseType)
     if (signal && soundEnabled) {
       audioEngine.strikePhaseTransition(signal)
     }
-  }, [guidedMode, patternTrans, soundEnabled, audioEngine])
+    if (signal && hapticEnabled) {
+      if (signal === 'close') pulseEyesClose()
+      else pulseEyesOpen()
+    }
+  }, [guidedMode, patternTrans, soundEnabled, hapticEnabled, audioEngine])
 
   // Speed multiplier applied directly in animation loop via ref (no React render lag)
 
@@ -575,14 +581,11 @@ export default function SessionPage() {
         </div>
       )}
 
-      {/* Info dialog */}
+      {/* Closing the info leaves the session paused until an explicit resume */}
       <PatternInfoDialog
         pattern={selectedPattern}
         open={infoOpen}
-        onOpenChange={(open) => {
-          setInfoOpen(open)
-          if (!open && phase === 'paused') setPhase('active')
-        }}
+        onOpenChange={setInfoOpen}
       />
     </div>
   )

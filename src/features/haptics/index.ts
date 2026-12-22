@@ -1,1 +1,1 @@
-export { canVibrate, pulseEdge, pulseTransition, createEdgeDetector } from './haptics'
+export { canVibrate, pulseEdge, pulseEyesClose, pulseEyesOpen, pulseTransition, createEdgeDetector } from './haptics'

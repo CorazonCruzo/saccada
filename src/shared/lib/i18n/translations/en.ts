@@ -435,7 +435,7 @@ export const en: Translation = {
       effect: 'Reduction in the vividness and emotional charge of a memory you hold in mind during the movements. A feeling of discharge. In laboratory studies the effect on image vividness is large (d ≈ 0.9); in clinical studies it is moderate (d ≈ 0.4).',
       soundProfile: 'A clear tone follows the dot from side to side',
       origins: 'Pralokita: lateral eye movements from Natya Shastra. Identical to bilateral stimulation in EMDR (Shapiro, 1989). Three traditions arrived at the same movement independently: Indian dance, REM sleep research, clinical psychotherapy. A shared mechanism is a hypothesis, not an established fact.',
-      benefits: ['anxiety reduction', 'trauma processing', 'emotional regulation', 'memory reconsolidation'],
+      benefits: ['for everyday worries', 'emotional regulation', 'working memory load'],
       phases: [
         'Follow the dot with your eyes. Keep your head still.',
         'Pause. Take a deep breath.',
@@ -446,7 +446,7 @@ export const en: Translation = {
         null,
         'Final rest. Breathe.',
       ],
-      evidenceDescription: 'Identical to EMDR bilateral stimulation. Lee and Cuijpers meta-analysis (2013): 26 trials, 849 participants; eye movements add a moderate effect in therapy (d = 0.41) and a large one in the laboratory (d = 0.74), with the strongest effect on image vividness (d = 0.91). WHO recognises EMDR therapy for PTSD; the contribution of the eye movements themselves to clinical outcome is still debated (2023 review). Self-administered use without a therapist has not been studied in randomised trials.',
+      evidenceDescription: 'Identical to EMDR bilateral stimulation. Lee and Cuijpers meta-analysis (2013): 26 trials, 849 participants; eye movements add a moderate effect in therapy (d = 0.41) and a large one in the laboratory (d = 0.74), with the strongest effect on image vividness (d = 0.91). WHO recognises EMDR therapy for PTSD; the contribution of the eye movements themselves to clinical outcome is still debated (2023 review). A small 2025 pilot RCT tested a self-guided EMDR app series (77 participants), but high dropout and author conflict of interest make its conclusions unreliable.',
     },
 
     nimilita: {
@@ -512,7 +512,7 @@ export const en: Translation = {
       effect: 'Directing attention downward and toward bodily sensations: weight, warmth, contact with the support. Good after intense emotional work.',
       soundProfile: 'A low octave and two soft pulses per cycle',
       origins: 'Avalokita: the downward gaze from Natya Shastra. Expresses humility, contemplation, connection with the earth. In somatic psychotherapy, a downward gaze helps shift attention from thoughts to bodily sensations.',
-      benefits: ['grounding', 'body awareness', 'dissociation reduction', 'somatic processing'],
+      benefits: ['grounding', 'body awareness', 'somatic processing'],
       phases: [
         'Follow the dot. Gentle downward movements.',
         'Pause. Notice sensations in your body: legs, belly, breath.',
@@ -530,7 +530,7 @@ export const en: Translation = {
       effect: 'Deep concentration. Observing the afterimage is natural visualisation without effort. Small studies show improved attention and reduced anxiety; the sleep data are contradictory.',
       soundProfile: 'D and A in open octaves. Strings swell and fade over a soft rustle.',
       origins: 'Trataka is described in Hatha Yoga Pradipika as one of the six shatkarmas (purification practices). Indian dancers use it to train a steady, expressive gaze. The flame is generated procedurally on Canvas.',
-      benefits: ['concentration', 'eye health', 'anxiety reduction', 'sleep quality', 'natural visualization'],
+      benefits: ['concentration', 'anxiety reduction', 'natural visualization'],
       phases: [
         'Rest your gaze on the centre of the light on screen. Blink whenever you like.',
         'Bell — close your eyes. Observe the afterimage of the flame. The next bell means open your eyes.',
@@ -549,7 +549,7 @@ export const en: Translation = {
       effect: 'Reduction of the emotional charge of anxious thoughts and memories. Standard EMDR protocol: the most researched form of bilateral stimulation.',
       soundProfile: 'A rounded low tone follows the dot',
       origins: 'EMDR (Eye Movement Desensitization and Reprocessing) was developed by Francine Shapiro in 1989. Recognized by WHO as an effective treatment for PTSD.',
-      benefits: ['trauma processing', 'anxiety reduction', 'emotional regulation', 'PTSD symptom reduction'],
+      benefits: ['for everyday worries', 'emotional regulation', 'working memory load'],
       phases: [
         'Follow the dot.',
         'Deep breath. What do you notice?',
@@ -562,7 +562,7 @@ export const en: Translation = {
         null,
         'What has changed compared to the beginning?',
       ],
-      evidenceDescription: 'EMDR is recommended by WHO for PTSD (2013 guideline, moderate quality of evidence; reaffirmed in 2023). Dozens of randomised trials of the therapy itself. The contribution of the eye movements: robust in the laboratory, debated in the clinic (2023 review). Self-administered use without a therapist has not been studied in randomised trials; adverse effects seen in therapy, such as flooding, intrusive memories, and zoning out, are most often linked to skipping the preparation phase, which self-practice has no equivalent of.',
+      evidenceDescription: 'EMDR is recommended by WHO for PTSD (2013 guideline, moderate quality of evidence; reaffirmed in 2023). Dozens of randomised trials of the therapy itself. The contribution of the eye movements: robust in the laboratory, debated in the clinic (2023 review). A small 2025 pilot RCT tested a self-guided EMDR app series (77 participants), but high dropout and author conflict of interest make its conclusions unreliable. Adverse effects seen in therapy, such as flooding, intrusive memories, and zoning out, are most often linked to skipping the preparation phase, which self-practice has no equivalent of.',
     },
 
     emdr_diagonal: {
@@ -572,7 +572,7 @@ export const en: Translation = {
       effect: 'Similar to standard EMDR, but with an additional vertical component. Engages more eye muscles. Some therapists use diagonal sets when horizontal ones don\'t produce sufficient effect.',
       soundProfile: 'Pitch and stereo position follow the diagonal',
       origins: 'A variation of the standard EMDR protocol. Diagonal movements are used by some EMDR therapists as an alternative to horizontal ones.',
-      benefits: ['trauma processing', 'alternative bilateral pattern', 'full oculomotor activation'],
+      benefits: ['working memory load', 'alternative bilateral pattern', 'eye muscle work'],
       phases: [
         'Follow the dot diagonally.',
         'Pause.',

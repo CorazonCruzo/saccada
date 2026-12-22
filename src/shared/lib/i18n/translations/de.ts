@@ -440,7 +440,7 @@ export const de: Translation = {
       effect: 'Verringerung der Lebhaftigkeit und emotionalen Ladung einer Erinnerung, die Sie während der Bewegungen im Sinn halten. Ein Gefühl der Entladung. In Laborstudien ist der Effekt auf die Bildlebhaftigkeit groß (d ≈ 0,9), in klinischen Studien mittel (d ≈ 0,4).',
       soundProfile: 'Ein klarer Ton folgt dem Punkt von Seite zu Seite',
       origins: 'Pralokita: seitliche Augenbewegungen aus dem Natya Shastra. Identisch mit der bilateralen Stimulation im EMDR (Shapiro, 1989). Drei Traditionen kamen unabhängig zur selben Bewegung: indischer Tanz, REM-Schlaf-Forschung, klinische Psychotherapie. Ein gemeinsamer Mechanismus ist eine Hypothese, keine gesicherte Tatsache.',
-      benefits: ['Angstreduktion', 'Traumaverarbeitung', 'Emotionale Regulation', 'Ged\u00E4chtnisrekonsolidierung'],
+      benefits: ['Bei alltäglichen Sorgen', 'Emotionale Regulation', 'Arbeitsgedächtnisbelastung'],
       phases: [
         'Folgen Sie dem Punkt. Kopf still halten.',
         'Pause. Tief einatmen.',
@@ -451,7 +451,7 @@ export const de: Translation = {
         null,
         'Letzte Ruhe. Atmen.',
       ],
-      evidenceDescription: 'Identisch mit bilateraler EMDR-Stimulation. Metaanalyse von Lee und Cuijpers (2013): 26 Studien, 849 Teilnehmende; Augenbewegungen bringen in der Therapie einen mittleren (d = 0,41) und im Labor einen großen Zusatzeffekt (d = 0,74), am stärksten auf die Bildlebhaftigkeit (d = 0,91). Die WHO erkennt die EMDR-Therapie bei PTBS an; der Beitrag der Augenbewegungen selbst zum klinischen Ergebnis ist weiter umstritten (Übersicht 2023). Selbstanwendung ohne Therapeut wurde in randomisierten Studien nicht untersucht.',
+      evidenceDescription: 'Identisch mit bilateraler EMDR-Stimulation. Metaanalyse von Lee und Cuijpers (2013): 26 Studien, 849 Teilnehmende; Augenbewegungen bringen in der Therapie einen mittleren (d = 0,41) und im Labor einen großen Zusatzeffekt (d = 0,74), am stärksten auf die Bildlebhaftigkeit (d = 0,91). Die WHO erkennt die EMDR-Therapie bei PTBS an; der Beitrag der Augenbewegungen selbst zum klinischen Ergebnis ist weiter umstritten (Übersicht 2023). 2025 erschien eine kleine randomisierte Pilotstudie zu einer Reihe von EMDR-Apps zur Selbstanwendung (77 Teilnehmende), doch die hohe Abbruchquote und ein Interessenkonflikt in der Autorenschaft machen ihre Schlussfolgerungen unzuverlässig.',
     },
 
     nimilita: {
@@ -517,7 +517,7 @@ export const de: Translation = {
       effect: 'Die Aufmerksamkeit nach unten und zu Körperempfindungen lenken: Schwere, Wärme, Kontakt mit der Unterlage. Gut nach intensiver emotionaler Arbeit.',
       soundProfile: 'Eine tiefe Oktave und zwei Impulse pro Zyklus',
       origins: 'Avalokita: der absteigende Blick aus dem Natya Shastra. Dr\u00FCckt Demut, Kontemplation, Erdverbundenheit aus. In der somatischen Psychotherapie hilft der Abw\u00E4rtsblick, die Aufmerksamkeit von Gedanken auf K\u00F6rperempfindungen zu lenken.',
-      benefits: ['Erdung', 'K\u00F6rperbewusstsein', 'Reduktion von Dissoziation', 'Somatische Verarbeitung'],
+      benefits: ['Erdung', 'K\u00F6rperbewusstsein', 'Somatische Verarbeitung'],
       phases: [
         'Folgen Sie dem Punkt. Sanfte Abw\u00E4rtsbewegungen.',
         'Pause. K\u00F6rperempfindungen beobachten: Beine, Bauch, Atem.',
@@ -535,7 +535,7 @@ export const de: Translation = {
       effect: 'Tiefe Konzentration. Das Beobachten des Nachbilds ist natürliche Visualisierung ohne Anstrengung. Kleine Studien zeigen bessere Aufmerksamkeit und weniger Angst; die Daten zum Schlaf sind widersprüchlich.',
       soundProfile: 'D und A in mehreren Oktaven. Die Saiten schwellen über einem leisen Rauschen an und ab.',
       origins: 'Trataka wird in der Hatha Yoga Pradipika als eine der sechs Shatkarmas (Reinigungspraktiken) beschrieben. Indische T\u00E4nzer nutzen sie f\u00FCr einen festen, ausdrucksstarken Blick. Die Flamme wird prozedural auf Canvas generiert.',
-      benefits: ['Konzentration', 'Augengesundheit', 'Angstreduktion', 'Schlafqualit\u00E4t', 'Nat\u00FCrliche Visualisierung'],
+      benefits: ['Konzentration', 'Angstreduktion', 'Nat\u00FCrliche Visualisierung'],
       phases: [
         'Schauen Sie entspannt in die Mitte des Lichts auf dem Bildschirm. Blinzeln Sie nach Bedarf.',
         'Glocke \u2014 Augen schlie\u00DFen. Nachbild der Flamme beobachten. N\u00E4chste Glocke: Augen \u00F6ffnen.',
@@ -554,7 +554,7 @@ export const de: Translation = {
       effect: 'Reduktion der emotionalen Ladung \u00E4ngstlicher Gedanken und Erinnerungen. Standard-EMDR-Protokoll: die am besten erforschte Form bilateraler Stimulation.',
       soundProfile: 'Ein runder tiefer Ton folgt dem Punkt',
       origins: 'EMDR (Eye Movement Desensitization and Reprocessing) wurde 1989 von Francine Shapiro entwickelt. Von der WHO als wirksame Behandlung f\u00FCr PTBS anerkannt.',
-      benefits: ['Traumaverarbeitung', 'Angstreduktion', 'Emotionale Regulation', 'PTBS-Symptomreduktion'],
+      benefits: ['Bei alltäglichen Sorgen', 'Emotionale Regulation', 'Arbeitsgedächtnisbelastung'],
       phases: [
         'Folgen Sie dem Punkt.',
         'Tief einatmen. Was bemerken Sie?',
@@ -567,7 +567,7 @@ export const de: Translation = {
         null,
         'Was hat sich im Vergleich zum Anfang ver\u00E4ndert?',
       ],
-      evidenceDescription: 'EMDR wird von der WHO bei PTBS empfohlen (Leitlinie 2013, mittlere Evidenzqualität; 2023 bestätigt). Dutzende randomisierte Studien zur Therapie selbst. Der Beitrag der Augenbewegungen: im Labor robust, in der Klinik umstritten (Übersicht 2023). Selbstanwendung ohne Therapeut wurde in randomisierten Studien nicht untersucht; unerwünschte Wirkungen in der Therapie wie Überflutung, aufdringliche Erinnerungen und „Wegtreten“ hängen meist mit dem Auslassen der Vorbereitungsphase zusammen, die es in der Selbstpraxis nicht gibt.',
+      evidenceDescription: 'EMDR wird von der WHO bei PTBS empfohlen (Leitlinie 2013, mittlere Evidenzqualität; 2023 bestätigt). Dutzende randomisierte Studien zur Therapie selbst. Der Beitrag der Augenbewegungen: im Labor robust, in der Klinik umstritten (Übersicht 2023). 2025 erschien eine kleine randomisierte Pilotstudie zu einer Reihe von EMDR-Apps zur Selbstanwendung (77 Teilnehmende), doch die hohe Abbruchquote und ein Interessenkonflikt in der Autorenschaft machen ihre Schlussfolgerungen unzuverlässig. Unerwünschte Wirkungen in der Therapie wie Überflutung, aufdringliche Erinnerungen und „Wegtreten“ hängen meist mit dem Auslassen der Vorbereitungsphase zusammen, die es in der Selbstpraxis nicht gibt.',
     },
 
     emdr_diagonal: {
@@ -577,7 +577,7 @@ export const de: Translation = {
       effect: '\u00C4hnlich wie Standard-EMDR, aber mit zus\u00E4tzlicher vertikaler Komponente. Aktiviert mehr Augenmuskeln. Einige Therapeuten verwenden diagonale Sets, wenn horizontale nicht ausreichend wirken.',
       soundProfile: 'Tonhöhe und Stereoposition folgen der Diagonale',
       origins: 'Eine Variation des Standard-EMDR-Protokolls. Diagonale Bewegungen werden von einigen EMDR-Therapeuten als Alternative zu horizontalen eingesetzt.',
-      benefits: ['Traumaverarbeitung', 'Alternatives bilaterales Muster', 'Volle okulomotorische Aktivierung'],
+      benefits: ['Arbeitsgedächtnisbelastung', 'Alternatives bilaterales Muster', 'Arbeit der Augenmuskeln'],
       phases: [
         'Folgen Sie dem Punkt diagonal.',
         'Pause.',

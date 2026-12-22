@@ -75,11 +75,12 @@ export function SessionPlayer({
       audioEngine.setPitchBend(info.dotYNormalized)
       audioEngine.setPulseSpeed(speed * (speedMultiplierRef?.current ?? 1))
     }
-    if (hapticEnabled) {
-      edgeDetectorRef.current(info.dotXNormalized)
+    // Follow the axis the dot actually travels along. A fixed gaze has no edges.
+    if (hapticEnabled && pattern.trajectory !== 'fixation') {
+      edgeDetectorRef.current(pattern.trajectory === 'vertical' ? info.dotYNormalized : info.dotXNormalized)
     }
     onDotMove?.(info.dotX, info.dotY, info.canvasW, info.canvasH, info.phaseIndex, info.phaseType)
-  }, [audioEngine, soundEnabled, speed, speedMultiplierRef, hapticEnabled, onDotMove])
+  }, [audioEngine, soundEnabled, speed, speedMultiplierRef, hapticEnabled, pattern.trajectory, onDotMove])
 
   // Trataka without sound: keep flame visible during eyes-closed (no audio bell to signal)
   const keepVisualDuringEyesClosed = pattern.visual === 'flame' && !soundEnabled

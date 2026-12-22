@@ -436,7 +436,7 @@ export const es: Translation = {
       effect: 'Reducción de la viveza y la carga emocional de un recuerdo que mantienes en mente durante los movimientos. Una sensación de descarga. En estudios de laboratorio el efecto sobre la viveza de la imagen es grande (d ≈ 0,9); en estudios clínicos es moderado (d ≈ 0,4).',
       soundProfile: 'Un tono claro sigue al punto de lado a lado',
       origins: 'Pralokita: movimientos oculares laterales del Natya Shastra. Idénticos a la estimulación bilateral de EMDR (Shapiro, 1989). Tres tradiciones llegaron de forma independiente al mismo movimiento: la danza india, la investigación del sueño REM y la psicoterapia clínica. Un mecanismo común es una hipótesis, no un hecho establecido.',
-      benefits: ['reducci\u00F3n de ansiedad', 'procesamiento de trauma', 'regulaci\u00F3n emocional', 'reconsolidaci\u00F3n de memoria'],
+      benefits: ['para preocupaciones cotidianas', 'regulación emocional', 'carga de la memoria de trabajo'],
       phases: [
         'Sigue el punto con los ojos. Cabeza quieta.',
         'Pausa. Respira profundamente.',
@@ -447,7 +447,7 @@ export const es: Translation = {
         null,
         '\u00DAltimo descanso. Respira.',
       ],
-      evidenceDescription: 'Idéntico a la estimulación bilateral EMDR. Metaanálisis de Lee y Cuijpers (2013): 26 ensayos, 849 participantes; los movimientos oculares añaden un efecto moderado en terapia (d = 0,41) y grande en laboratorio (d = 0,74), con el mayor efecto sobre la viveza de la imagen (d = 0,91). La OMS reconoce la terapia EMDR para el TEPT; la contribución de los propios movimientos oculares al resultado clínico sigue en debate (revisión de 2023). El uso autoadministrado sin terapeuta no se ha estudiado en ensayos aleatorizados.',
+      evidenceDescription: 'Idéntico a la estimulación bilateral EMDR. Metaanálisis de Lee y Cuijpers (2013): 26 ensayos, 849 participantes; los movimientos oculares añaden un efecto moderado en terapia (d = 0,41) y grande en laboratorio (d = 0,74), con el mayor efecto sobre la viveza de la imagen (d = 0,91). La OMS reconoce la terapia EMDR para el TEPT; la contribución de los propios movimientos oculares al resultado clínico sigue en debate (revisión de 2023). En 2025 se publicó un pequeño ensayo piloto aleatorizado de una serie de aplicaciones EMDR autoguiadas (77 participantes), pero el alto abandono y el conflicto de intereses de los autores hacen que sus conclusiones no sean fiables.',
     },
 
     nimilita: {
@@ -513,7 +513,7 @@ export const es: Translation = {
       effect: 'Dirigir la atención hacia abajo y hacia las sensaciones corporales: peso, calor, contacto con el apoyo. Bueno tras un trabajo emocional intenso.',
       soundProfile: 'Una octava grave y dos pulsos por ciclo',
       origins: 'Avalokita: la mirada descendente del Natya Shastra. Expresa humildad, contemplaci\u00F3n, conexi\u00F3n con la tierra. En psicoterapia som\u00E1tica, la mirada hacia abajo ayuda a cambiar la atenci\u00F3n de los pensamientos a las sensaciones corporales.',
-      benefits: ['arraigo', 'conciencia corporal', 'reducci\u00F3n de disociaci\u00F3n', 'procesamiento som\u00E1tico'],
+      benefits: ['arraigo', 'conciencia corporal', 'procesamiento som\u00E1tico'],
       phases: [
         'Sigue el punto. Movimientos suaves hacia abajo.',
         'Pausa. Observa las sensaciones en tu cuerpo: piernas, abdomen, respiraci\u00F3n.',
@@ -531,7 +531,7 @@ export const es: Translation = {
       effect: 'Concentración profunda. Observar la postimagen es una visualización natural sin esfuerzo. Pequeños estudios muestran mejor atención y menos ansiedad; los datos sobre el sueño son contradictorios.',
       soundProfile: 'Re y la en varias octavas. Las cuerdas crecen y se apagan sobre un suave murmullo.',
       origins: 'Trataka se describe en el Hatha Yoga Pradipika como una de las seis shatkarmas (pr\u00E1cticas de purificaci\u00F3n). Los bailarines indios la usan para entrenar una mirada firme y expresiva. La llama se genera proceduralmente en Canvas.',
-      benefits: ['concentraci\u00F3n', 'salud ocular', 'reducci\u00F3n de ansiedad', 'calidad del sue\u00F1o', 'visualizaci\u00F3n natural'],
+      benefits: ['concentraci\u00F3n', 'reducci\u00F3n de ansiedad', 'visualizaci\u00F3n natural'],
       phases: [
         'Mira suavemente el centro de la luz en la pantalla. Parpadea cuando quieras.',
         'Campana — cierra los ojos. Observa la posimagen de la llama. La siguiente campana es la se\u00F1al para abrir los ojos.',
@@ -550,7 +550,7 @@ export const es: Translation = {
       effect: 'Reducci\u00F3n de la carga emocional de pensamientos ansiosos y recuerdos. Protocolo EMDR est\u00E1ndar: la forma m\u00E1s investigada de estimulaci\u00F3n bilateral.',
       soundProfile: 'Un tono grave y redondo sigue al punto',
       origins: 'EMDR (Eye Movement Desensitization and Reprocessing) fue desarrollado por Francine Shapiro en 1989. Reconocido por la OMS como un tratamiento efectivo para el TEPT.',
-      benefits: ['procesamiento de trauma', 'reducci\u00F3n de ansiedad', 'regulaci\u00F3n emocional', 'reducci\u00F3n de s\u00EDntomas de TEPT'],
+      benefits: ['para preocupaciones cotidianas', 'regulación emocional', 'carga de la memoria de trabajo'],
       phases: [
         'Sigue el punto.',
         'Respira profundamente. \u00BFQu\u00E9 notas?',
@@ -563,7 +563,7 @@ export const es: Translation = {
         null,
         '\u00BFQu\u00E9 ha cambiado respecto al principio?',
       ],
-      evidenceDescription: 'La OMS recomienda EMDR para el TEPT (guía de 2013, calidad de evidencia moderada; reafirmada en 2023). Decenas de ensayos aleatorizados de la propia terapia. La contribución de los movimientos oculares: sólida en laboratorio, debatida en la clínica (revisión de 2023). El uso autoadministrado sin terapeuta no se ha estudiado en ensayos aleatorizados; los efectos adversos vistos en terapia, como el desbordamiento, los recuerdos intrusivos y la desconexión, se asocian sobre todo a saltarse la fase de preparación, que la práctica en solitario no tiene.',
+      evidenceDescription: 'La OMS recomienda EMDR para el TEPT (guía de 2013, calidad de evidencia moderada; reafirmada en 2023). Decenas de ensayos aleatorizados de la propia terapia. La contribución de los movimientos oculares: sólida en laboratorio, debatida en la clínica (revisión de 2023). En 2025 se publicó un pequeño ensayo piloto aleatorizado de una serie de aplicaciones EMDR autoguiadas (77 participantes), pero el alto abandono y el conflicto de intereses de los autores hacen que sus conclusiones no sean fiables. Los efectos adversos vistos en terapia, como el desbordamiento, los recuerdos intrusivos y la desconexión, se asocian sobre todo a saltarse la fase de preparación, que la práctica en solitario no tiene.',
     },
 
     emdr_diagonal: {
@@ -573,7 +573,7 @@ export const es: Translation = {
       effect: 'Similar al EMDR est\u00E1ndar, pero con un componente vertical adicional. Activa m\u00E1s m\u00FAsculos oculares. Algunos terapeutas usan series diagonales cuando las horizontales no producen suficiente efecto.',
       soundProfile: 'La altura y el estéreo siguen la diagonal',
       origins: 'Una variaci\u00F3n del protocolo EMDR est\u00E1ndar. Los movimientos diagonales son usados por algunos terapeutas EMDR como alternativa a los horizontales.',
-      benefits: ['procesamiento de trauma', 'patr\u00F3n bilateral alternativo', 'activaci\u00F3n oculomotora completa'],
+      benefits: ['carga de la memoria de trabajo', 'patr\u00F3n bilateral alternativo', 'trabajo de los músculos oculares'],
       phases: [
         'Sigue el punto en diagonal.',
         'Pausa.',
