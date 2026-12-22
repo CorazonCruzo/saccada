@@ -1,3 +1,5 @@
+import { renderCandleWebgl } from './drawCandleWebgl'
+
 // A free flame. Each rising sheet of hot gas has its own centreline and
 // lifetime. Only the blue foot is anchored to the gaze point.
 const W = 80
@@ -135,8 +137,40 @@ export function paintCandle(frame: ImageData, time: number, visibility = 1) {
 
 let buffer: { context: CanvasRenderingContext2D; frame: ImageData } | undefined
 
-export function drawCandle(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, scale = 1, visibility = 1) {
+export function drawCandle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  scale = 1,
+  visibility = 1,
+  daylight = false,
+  gpuSize?: number,
+) {
   if (visibility <= 0) return
+  const targetSize = gpuSize ?? Math.max(120, 210 * scale)
+  const webgl = renderCandleWebgl(targetSize, time, visibility, daylight)
+  if (webgl) {
+    ctx.save()
+    ctx.translate(x, y)
+    const radius = targetSize * 0.72
+    const breath = 0.92 + 0.08 * Math.sin(time * 1.4)
+    const glow = ctx.createRadialGradient(0, -targetSize * 0.04, 0, 0, -targetSize * 0.04, radius)
+    glow.addColorStop(0, daylight ? 'rgba(220, 120, 24, 0.36)' : 'rgba(255, 206, 108, 0.52)')
+    glow.addColorStop(0.32, daylight ? 'rgba(235, 148, 42, 0.18)' : 'rgba(255, 146, 38, 0.24)')
+    glow.addColorStop(0.64, daylight ? 'rgba(215, 118, 22, 0.06)' : 'rgba(210, 88, 16, 0.08)')
+    glow.addColorStop(1, 'rgba(180, 72, 10, 0)')
+    ctx.globalAlpha *= Math.min(1, breath * Math.pow(visibility, 0.7))
+    ctx.fillStyle = glow
+    ctx.fillRect(-radius, -radius, radius * 2, radius * 2)
+    ctx.restore()
+
+    ctx.save()
+    ctx.drawImage(webgl, x - targetSize / 2, y - targetSize / 2, targetSize, targetSize)
+    ctx.restore()
+    return
+  }
+
   if (!buffer) {
     const canvas = document.createElement('canvas')
     canvas.width = W * 2

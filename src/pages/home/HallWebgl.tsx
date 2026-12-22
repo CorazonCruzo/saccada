@@ -30,10 +30,10 @@ const PALETTES: Record<BinduColorToken, HallPalette> = {
 
 const FIRE_PALETTES: Record<string, HallPalette> = {
   helios: { primary: [1.0, 0.70, 0.30], secondary: [0.26, 0.85, 0.79] },
+  spire: { primary: [0.20, 0.96, 0.76], secondary: [0.64, 0.34, 1.0] },
   sun: { primary: [1.0, 0.64, 0.22], secondary: [1.0, 0.42, 0.14] },
   bonfire: { primary: [1.0, 0.54, 0.20], secondary: [0.96, 0.76, 0.36] },
-  aurora: { primary: [0.28, 0.94, 0.74], secondary: [0.54, 0.58, 1.0] },
-  candle: { primary: [1.0, 0.77, 0.38], secondary: [0.46, 0.78, 0.74] },
+  candle: { primary: [1.0, 0.76, 0.36], secondary: [0.28, 0.62, 0.96] },
 }
 
 function paletteFor(tone: BinduColorToken, fireStyle?: string): HallPalette {

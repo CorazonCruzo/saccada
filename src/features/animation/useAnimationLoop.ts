@@ -5,7 +5,7 @@ import { useSessionStore } from '@/entities/session'
 import { type Point } from '@/shared/lib/math'
 import { binduColors, daylightBindu } from '@/shared/config/palette'
 import { drawBindu } from './drawBindu'
-import { drawFire, drawCorona, hasWebglStar } from './drawFire'
+import { drawFire, drawCorona, hasWebglStar, hasWebglAurora } from './drawFire'
 import { drawCandle } from './drawCandle'
 import { drawFlame, fitFlameScale, flameVisibility } from './drawFlame'
 import { drawTrail, type TrailPoint } from './drawTrail'
@@ -237,9 +237,10 @@ export function useAnimationLoop(
 
     const style = isAtlantis && pat.visual === 'flame' ? useSessionStore.getState().fireStyle : 'candle'
     const separateBackground = isPracticeScene(bgId) || bgId === 'zen'
-    const gpuStar = (style === 'helios' || style === 'sun') && hasWebglStar()
-    // CPU-rendered fires update at 30 Hz; WebGL2 stars run at full native refresh rate.
-    if (style !== 'candle' && separateBackground && !gpuStar) {
+    const gpuFire = ((style === 'helios' || style === 'sun') && hasWebglStar())
+      || (style === 'spire' && hasWebglAurora())
+    // CPU-rendered fires update at 30 Hz; WebGL2 stars & aurora run at full native refresh rate.
+    if (style !== 'candle' && separateBackground && !gpuFire) {
       const tick = Math.floor(rt * 30 / 1000)
       if (state.lastFireTick === tick) {
         rafId.current = requestAnimationFrame(drawFrame)
@@ -273,8 +274,12 @@ export function useAnimationLoop(
         ? 1
         : flameVisibility(phaseElapsed, activePhase.type === 'eyes-closed')
       if (style === 'candle') {
-        const draw = isAtlantis ? drawCandle : drawFlame
-        draw(ctx, dotPos.x, dotPos.y, rt / 1000, fitFlameScale(dotScale, dotPos.y), visibility)
+        if (isAtlantis) {
+          const size = Math.min(256 * dotScale, Math.min(w, h) * .78)
+          drawCandle(ctx, dotPos.x, dotPos.y, rt / 1000, fitFlameScale(dotScale, dotPos.y), visibility, daylight, size)
+        } else {
+          drawFlame(ctx, dotPos.x, dotPos.y, rt / 1000, fitFlameScale(dotScale, dotPos.y), visibility)
+        }
       } else {
         const size = Math.min(230 * dotScale, Math.min(w, h) * .72)
         drawFire(ctx, style, dotPos.x, dotPos.y, rt / 1000, size, visibility, daylight)

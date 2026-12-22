@@ -1,7 +1,8 @@
 import { paintFire, type FireField } from './fireField'
 import { hasWebglStar, renderStarWebgl } from './drawStarWebgl'
+import { hasWebglAurora, renderAuroraWebgl } from './drawAuroraWebgl'
 
-export { hasWebglStar }
+export { hasWebglStar, hasWebglAurora }
 
 function buffer(size: number, frameSize = size) {
   const canvas = document.createElement('canvas')
@@ -83,18 +84,24 @@ export function drawFire(ctx: CanvasRenderingContext2D, style: FireField, x: num
   if (visibility <= 0 || size <= 0) return
   const star = style === 'helios' || style === 'sun'
   const image = (star ? renderStarWebgl(style === 'helios', size, time, daylight) : null)
+    ?? (style === 'spire' ? renderAuroraWebgl(size, time, daylight) : null)
     ?? texture(ctx, style, size, time)
   if (!image) return
   ctx.save()
   ctx.globalAlpha *= visibility
   ctx.translate(x, y)
-  const radius = size * .72
+  const radius = size * (style === 'spire' ? .82 : .72)
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
   if (style === 'helios') {
     glow.addColorStop(0, daylight ? '#d6681c7a' : '#ffd980c4')
     glow.addColorStop(.32, daylight ? '#248c8a4a' : '#35bdb455')
     glow.addColorStop(.58, daylight ? '#1e6e721a' : '#1b7a801e')
     glow.addColorStop(1, '#124a5200')
+  } else if (style === 'spire') {
+    glow.addColorStop(0, daylight ? '#198b7862' : '#40ffd092')
+    glow.addColorStop(.34, daylight ? '#4f38a842' : '#6f42ff58')
+    glow.addColorStop(.62, daylight ? '#8f2e8a1c' : '#c842c024')
+    glow.addColorStop(1, '#180c3600')
   } else {
     glow.addColorStop(0, daylight ? '#d8591688' : '#ffe789ce')
     glow.addColorStop(.35, daylight ? '#f79c355c' : '#ffac345f')

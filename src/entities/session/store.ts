@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import { type PatternConfig, type BackgroundPatternId, type BackgroundRotation, trataka, patternsById } from '@/entities/pattern'
 import type { SessionState } from './types'
 
-export const fireStyles = ['helios', 'sun', 'bonfire', 'spire', 'candle'] as const
+export const fireStyles = ['helios', 'spire', 'sun', 'bonfire', 'candle'] as const
 export type FireStyle = typeof fireStyles[number]
 
 export interface LastSession {

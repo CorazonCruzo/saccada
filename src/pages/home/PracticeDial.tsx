@@ -80,18 +80,18 @@ export function PracticeDial({ index, paused, entering = false, onPreview, onHal
 
   return (
     <div ref={dialRef} className="instrument" data-paused={paused} data-quiet={quiet || undefined} {...(isAtlantis && swipe)}>
-      {isAtlantis && (
+      {isAtlantis && !paused && !quiet && (
         <HallWebgl
           tone={selectedPattern.binduColor}
           fireStyle={selectedPattern.visual === 'flame' ? fireStyle : undefined}
           trajectory={selectedPattern.trajectory}
           patternId={selectedPattern.id}
           entering={entering}
-          active={!paused && !quiet}
+          active
           onReady={handleWebglReady}
         />
       )}
-      {isAtlantis && !webglReady && (
+      {isAtlantis && (!webglReady || paused || quiet) && (
         <HallAtmosphere
           tone={selectedPattern.binduColor}
           fireStyle={selectedPattern.visual === 'flame' ? fireStyle : undefined}

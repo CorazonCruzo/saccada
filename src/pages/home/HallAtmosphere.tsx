@@ -24,10 +24,10 @@ const PALETTES: Record<BinduColorToken, Palette> = {
 
 const FIRE_PALETTES: Record<string, Palette> = {
   helios: { primary: [255, 182, 82], secondary: [68, 214, 202], mote: [255, 230, 158] },
+  spire: { primary: [52, 244, 196], secondary: [164, 88, 255], mote: [188, 255, 236] },
   sun: { primary: [255, 168, 58], secondary: [255, 114, 42], mote: [255, 234, 164] },
   bonfire: { primary: [255, 138, 52], secondary: [242, 194, 96], mote: [255, 212, 138] },
-  aurora: { primary: [74, 236, 188], secondary: [132, 146, 255], mote: [178, 255, 228] },
-  candle: { primary: [255, 194, 102], secondary: [122, 198, 188], mote: [255, 236, 178] },
+  candle: { primary: [255, 194, 96], secondary: [88, 166, 245], mote: [255, 236, 178] },
 }
 
 function paletteFor(tone: BinduColorToken, fireStyle?: string): Palette {
