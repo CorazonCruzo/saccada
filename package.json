@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:portable": "node scripts/build-portable.mjs",
+    "test": "vitest run",
     "lint": "eslint .",
     "preview": "vite preview",
     "postinstall": "node scripts/copy-mediapipe.js"
