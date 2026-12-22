@@ -17,6 +17,8 @@ const en = {
   empty: 'There is nothing to export yet.',
   exportFailed: 'The file could not be exported.',
   android: 'Offline version for Android: the app has no access to the internet or the camera, and no cloud backup.',
+  themeSolar: 'By the sun',
+  themeSolarHint: 'Dawn hall from 7:00 to 19:00, night hall after dusk.',
 }
 
 const ru: typeof en = {
@@ -35,6 +37,8 @@ const ru: typeof en = {
   empty: 'Пока нечего экспортировать.',
   exportFailed: 'Не удалось экспортировать файл.',
   android: 'Офлайн-версия для Android: в приложении нет доступа в интернет, камеры и облачного резервного копирования.',
+  themeSolar: 'По солнцу',
+  themeSolarHint: 'Рассветный зал с 7:00 до 19:00, ночной — после заката.',
 }
 
 export function getPrivacyCopy(locale: Locale) {

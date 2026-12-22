@@ -13,18 +13,24 @@ export function App() {
 
   // Apply theme class to <html> and update meta theme-color
   useEffect(() => {
-    const resolved = resolveTheme(themeMode)
-    applyTheme(resolved)
+    const sync = () => applyTheme(resolveTheme(themeMode))
+    sync()
+
+    if (themeMode === 'solar') {
+      const interval = window.setInterval(sync, 60_000)
+      document.addEventListener('visibilitychange', sync)
+      return () => {
+        window.clearInterval(interval)
+        document.removeEventListener('visibilitychange', sync)
+      }
+    }
 
     // If system mode, listen for OS preference changes
     if (themeMode !== 'system') return
 
     const mql = window.matchMedia('(prefers-color-scheme: dark)')
-    function handleChange() {
-      applyTheme(resolveTheme('system'))
-    }
-    mql.addEventListener('change', handleChange)
-    return () => mql.removeEventListener('change', handleChange)
+    mql.addEventListener('change', sync)
+    return () => mql.removeEventListener('change', sync)
   }, [themeMode])
 
   return <AppRouter />

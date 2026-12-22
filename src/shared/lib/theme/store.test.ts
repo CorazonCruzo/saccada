@@ -20,6 +20,18 @@ describe('resolveTheme', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false } as MediaQueryList)
     expect(resolveTheme('system')).toBe('light')
   })
+
+  it('returns "light" for mode "solar" during daylight hours (07:00–18:59)', () => {
+    expect(resolveTheme('solar', new Date(2026, 5, 15, 7, 0))).toBe('light')
+    expect(resolveTheme('solar', new Date(2026, 5, 15, 14, 30))).toBe('light')
+    expect(resolveTheme('solar', new Date(2026, 5, 15, 18, 59))).toBe('light')
+  })
+
+  it('returns "dark" for mode "solar" during dusk and night hours (19:00–06:59)', () => {
+    expect(resolveTheme('solar', new Date(2026, 5, 15, 19, 0))).toBe('dark')
+    expect(resolveTheme('solar', new Date(2026, 5, 15, 2, 15))).toBe('dark')
+    expect(resolveTheme('solar', new Date(2026, 5, 15, 6, 59))).toBe('dark')
+  })
 })
 
 describe('applyTheme', () => {

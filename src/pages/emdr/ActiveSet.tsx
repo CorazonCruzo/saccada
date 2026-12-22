@@ -3,13 +3,13 @@ import {
   createEdgeDetectorState, createFrameStats, evaluateStimulus, recordFrameDelta, stepEdgeDetector, summarizeFrameStats,
   type SetEnding, type StimulusParams,
 } from '@/core'
+import type { BilateralTimbre } from '@/entities/pattern'
 import { drawBindu, drawTrail, stimulusScale } from '@/features/animation'
 import type { AudioEngine } from '@/features/audio'
 import { acquireKeepAwake, subscribeBackground, triggerEdgeHaptic } from '@/platform'
-import { binduColors } from '@/shared/config/palette'
 import { setupCanvas } from '@/shared/lib/canvas'
 import type { SetMeasurements } from './sessionController'
-import { audioConfigFor, gainFor } from './settings'
+import { BINDU_HEX, audioConfigFor, gainFor, type EmdrBinduPreset } from './settings'
 
 /** The dot waits in the centre while the eyes find it and the sound fades in. */
 export const LEAD_IN_MS = 1200
@@ -28,10 +28,108 @@ const MAX_DPR = 2
 interface ActiveSetProps {
   params: Readonly<StimulusParams>
   volume: number
+  timbre: BilateralTimbre
+  binduPreset: EmdrBinduPreset
   engine: AudioEngine
   label: string
   attach: (stop: (ending: SetEnding) => void) => () => void
   onEnd: (ending: SetEnding, passesDone: number, measured: SetMeasurements) => void
+}
+
+function drawPracticeBackdrop(
+  ctx: CanvasRenderingContext2D,
+  backgroundId: string,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+  xNorm: number,
+  yNorm: number,
+  reachX: number,
+  reachY: number,
+  trajectory: StimulusParams['trajectory'],
+  amplitude: number,
+  now: number,
+  colorHex: string,
+) {
+  if (backgroundId === 'none') return
+
+  const cx = width / 2
+  const cy = height / 2
+
+  if (backgroundId === 'depth') {
+    // Calm slow-breathing abyssal aura that gently follows the bindu sweep (~8% peak)
+    const breathe = 0.85 + 0.15 * Math.sin(now * 0.00085)
+    const auraR = Math.min(width, height) * 0.48 * breathe
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, auraR)
+    grad.addColorStop(0, 'rgba(66, 194, 186, 0.085)')
+    grad.addColorStop(0.45, 'rgba(232, 188, 118, 0.038)')
+    grad.addColorStop(1, 'rgba(8, 14, 19, 0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, width, height)
+
+    // Subtle temple horizon glow along the center line
+    const hGrad = ctx.createLinearGradient(0, cy, width, cy)
+    hGrad.addColorStop(0, 'rgba(130, 214, 204, 0)')
+    hGrad.addColorStop(0.5, 'rgba(130, 214, 204, 0.065)')
+    hGrad.addColorStop(1, 'rgba(130, 214, 204, 0)')
+    ctx.fillStyle = hGrad
+    ctx.fillRect(0, cy - 0.5, width, 1)
+    return
+  }
+
+  if (backgroundId === 'horizon') {
+    // Ultra-fine engraved astrolabe axis + two diamond reversal beacons at exact amplitude
+    const dx = trajectory === 'vertical' ? 0 : amplitude * reachX
+    const dy = trajectory === 'horizontal' ? 0 : trajectory === 'vertical' ? amplitude * reachY : -amplitude * reachY
+    const x1 = cx - dx
+    const y1 = cy - dy
+    const x2 = cx + dx
+    const y2 = cy + dy
+
+    ctx.save()
+    const lineGrad = ctx.createLinearGradient(x1, y1, x2, y2)
+    lineGrad.addColorStop(0, 'rgba(147, 211, 199, 0.24)')
+    lineGrad.addColorStop(0.5, 'rgba(235, 197, 140, 0.14)')
+    lineGrad.addColorStop(1, 'rgba(147, 211, 199, 0.24)')
+    ctx.strokeStyle = lineGrad
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    ctx.stroke()
+
+    // Center crosshair hairline
+    ctx.strokeStyle = 'rgba(235, 197, 140, 0.18)'
+    ctx.beginPath()
+    ctx.moveTo(cx, cy - 6)
+    ctx.lineTo(cx, cy + 6)
+    ctx.stroke()
+
+    // Two chamfered diamond edge markers that softly brighten as the bindu nears each turn
+    const axisVal = trajectory === 'vertical' ? yNorm : xNorm
+    const nearStart = Math.max(0, -axisVal / Math.max(0.01, amplitude))
+    const nearEnd = Math.max(0, axisVal / Math.max(0.01, amplitude))
+    const drawDiamond = (px: number, py: number, proximity: number) => {
+      const r = 5.5 + proximity * 1.6
+      ctx.save()
+      ctx.translate(px, py)
+      ctx.rotate(Math.PI / 4)
+      ctx.strokeStyle = colorHex
+      ctx.globalAlpha = 0.24 + proximity * 0.44
+      ctx.lineWidth = 1.25
+      ctx.strokeRect(-r / 2, -r / 2, r, r)
+      if (proximity > 0.72) {
+        ctx.fillStyle = colorHex
+        ctx.globalAlpha = (proximity - 0.72) * 0.9
+        ctx.fillRect(-r / 3, -r / 3, (r * 2) / 3, (r * 2) / 3)
+      }
+      ctx.restore()
+    }
+    drawDiamond(x1, y1, nearStart)
+    drawDiamond(x2, y2, nearEnd)
+    ctx.restore()
+  }
 }
 
 /**
@@ -39,7 +137,7 @@ interface ActiveSetProps {
  * exactly once. All motion, pan and edges come from evaluateStimulus() and
  * stepEdgeDetector(); nothing here re-renders while the set runs.
  */
-export function ActiveSet({ params, volume, engine, label, attach, onEnd }: ActiveSetProps) {
+export function ActiveSet({ params, volume, timbre, binduPreset, engine, label, attach, onEnd }: ActiveSetProps) {
   const surfaceRef = useRef<HTMLButtonElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stopRef = useRef(() => {})
@@ -67,6 +165,7 @@ export function ActiveSet({ params, volume, engine, label, attach, onEnd }: Acti
     }
     resize()
 
+    const dotColor = BINDU_HEX[binduPreset] ?? BINDU_HEX.saffron
     const stats = createFrameStats()
     const trail: { x: number; y: number; time: number }[] = []
     const trailMs = Math.min(215, params.cycleDurationMs / 8)
@@ -116,7 +215,10 @@ export function ActiveSet({ params, volume, engine, label, attach, onEnd }: Acti
       const step = stepEdgeDetector(edges, sample)
       edges = step.state
       // After dropped frames several edges can arrive at once: one pulse is enough.
-      if (params.hapticEnabled && step.edges.length) triggerEdgeHaptic()
+      if (step.edges.length) {
+        if (params.hapticEnabled) triggerEdgeHaptic()
+        if (params.soundEnabled) engine.triggerBilateralEdge?.(step.edges[0])
+      }
       if (params.soundEnabled) engine.setPan(sample.pan)
 
       const x = width / 2 + sample.xNorm * reachX
@@ -124,8 +226,12 @@ export function ActiveSet({ params, volume, engine, label, attach, onEnd }: Acti
       while (trail.length && now - trail[0].time >= trailMs) trail.shift()
       trail.push({ x, y, time: now })
       ctx.clearRect(0, 0, width, height)
-      drawTrail(ctx, trail, binduColors.saffron, dot, now, trailMs)
-      drawBindu(ctx, x, y, binduColors.saffron, 0, DOT_RADIUS * dot, Math.min(1, 1 - (startAt - now) / LEAD_IN_MS))
+      drawPracticeBackdrop(
+        ctx, params.backgroundId, width, height, x, y, sample.xNorm, sample.yNorm,
+        reachX, reachY, params.trajectory, params.amplitude, now, dotColor,
+      )
+      drawTrail(ctx, trail, dotColor, dot, now, trailMs)
+      drawBindu(ctx, x, y, dotColor, 0, DOT_RADIUS * dot, Math.min(1, 1 - (startAt - now) / LEAD_IN_MS))
 
       if (sample.isComplete) end('done')
       else raf = requestAnimationFrame(frame)
@@ -152,7 +258,7 @@ export function ActiveSet({ params, volume, engine, label, attach, onEnd }: Acti
       engine.stop(STOP_FADE_S)
       const start = setTimeout(() => {
         engine.setVolume(gainFor(volume))
-        engine.start(audioConfigFor(params))
+        engine.start(audioConfigFor(params, timbre))
       }, SOUND_DELAY_MS)
       cleanups.push(() => clearTimeout(start), engine.onInterrupted(interrupt), () => engine.stop(STOP_FADE_S))
     }
@@ -161,7 +267,7 @@ export function ActiveSet({ params, volume, engine, label, attach, onEnd }: Acti
     else raf = requestAnimationFrame(frame)
 
     return tearDown
-  }, [params, volume, engine])
+  }, [params, volume, timbre, binduPreset, engine])
 
   return (
     <div className="dark">

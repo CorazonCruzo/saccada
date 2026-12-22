@@ -6,6 +6,7 @@ export type {
   TrajectoryType,
   EasingType,
   AudioMode,
+  BilateralTimbre,
   VisualType,
   PatternCategory,
   BinduColorToken,

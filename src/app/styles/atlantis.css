@@ -717,3 +717,64 @@ main:has(.instrument[data-quiet]) .practice-card .practice-art { mask-image: non
   .session-sheet .fire-selector { width: 100%; }
   .session-sheet .fire-selector button { flex: 1; flex-direction: column; font-size: 12px; padding: 5px 1px 10px; gap: 5px; }
 }
+
+/* 3D Portal Immersion transition when stepping through the astrolabe into practice */
+.quick-practice[data-entering=true]::before {
+  transition: transform .44s cubic-bezier(.22, 1, .36, 1), filter .44s ease;
+  transform: translate3d(0, 0, 0) scale(1.14);
+  filter: brightness(.24) saturate(.8);
+}
+.quick-practice[data-entering=true] .instrument .armillary {
+  transition: transform .44s cubic-bezier(.22, 1, .36, 1), opacity .38s ease;
+  transform: perspective(920px) translateZ(170px) scale(1.52) rotate(14deg);
+  opacity: 0;
+}
+.quick-practice[data-entering=true] .instrument .gaze-path {
+  transition: transform .44s cubic-bezier(.22, 1, .36, 1);
+  transform: translate3d(0, 0, 0) scale(1.15);
+}
+.quick-practice[data-entering=true] :is(.quick-copy, .quick-controls, .gaze-invite, .instrument .step, .instrument .expand, .instrument .dial-stops, .instrument .water-light, .hall-atmosphere) {
+  transition: opacity .34s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+.session-intro, .session-field {
+  animation: portal-arrive .38s cubic-bezier(.16, 1, .3, 1) both;
+}
+@keyframes portal-arrive {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-intro, .session-field { animation: none; }
+}
+
+/* Atlantis engraved bezel styling for the EMDR bilateral horizon bar */
+.emdr-horizon {
+  border-radius: 0;
+  border: 0;
+  background: none;
+  isolation: isolate;
+  padding: 14px 20px;
+}
+.emdr-horizon::before,
+.emdr-horizon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+.emdr-horizon::before {
+  background: var(--edge);
+}
+.emdr-horizon::after {
+  inset: 1px;
+  background:
+    radial-gradient(ellipse 64% 120% at 50% 50%, color-mix(in srgb, var(--emdr-dot) 12%, transparent), transparent 72%),
+    var(--facet);
+}
+.light .emdr-horizon__dot {
+  box-shadow: 0 0 0 1.5px #182f3540, 0 0 10px color-mix(in srgb, var(--emdr-dot) 75%, transparent);
+}

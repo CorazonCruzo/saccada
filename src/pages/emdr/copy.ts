@@ -1,6 +1,8 @@
 import type { EdgeSide, LabEffectKind, LabStatus, LabStopReason, StimulusTrajectory } from '@/core'
+import type { BilateralTimbre } from '@/entities/pattern'
 import { pickReviewed, safetyEn, safetyRu } from '@/features/safety'
 import type { Locale } from '@/shared/lib/i18n'
+import type { EmdrBackgroundId, EmdrBinduPreset } from './settings'
 
 /**
  * Texts of the EMDR sets in English and Russian, on top of the shared ones from
@@ -30,11 +32,18 @@ const en = {
     directions: { horizontal: 'Horizontal', diagonal: 'Diagonal', vertical: 'Vertical' } as Record<StimulusTrajectory, string>,
     amplitude: 'Swing',
     dotSize: 'Dot size',
+    bindu: 'Dot colour',
+    binduPresets: { saffron: 'Saffron', azure: 'Azure spark', pearl: 'Lunar pearl' } as Record<EmdrBinduPreset, string>,
+    background: 'Practice background',
+    backgrounds: { none: 'Obsidian silence', horizon: 'Astrolabe axis', depth: 'Atlantis depth' } as Record<EmdrBackgroundId, string>,
     sound: 'Sound',
+    timbre: 'Sound timbre',
+    timbres: { tone: 'Warm tone', bowl: 'Crystal bowl', silk: 'Warm silk' } as Record<BilateralTimbre, string>,
     volume: 'Volume',
     test: 'Test: left ear, right ear',
     testStop: 'Stop the test',
     ears: { left: 'Left ear', right: 'Right ear' } as Partial<Record<EdgeSide, string>>,
+    horizonLabel: 'Bilateral horizon',
     verticalSound: 'With vertical movement the sound stays in the centre.',
     bluetooth: 'Bluetooth headphones play with a delay, so the sound may lag behind the dot. Wired ones keep them together.',
     haptics: 'Vibration',
@@ -149,11 +158,18 @@ const ru: EmdrCopy = {
     directions: { horizontal: 'Горизонталь', diagonal: 'Диагональ', vertical: 'Вертикаль' },
     amplitude: 'Размах',
     dotSize: 'Размер точки',
+    bindu: 'Цвет точки',
+    binduPresets: { saffron: 'Шафран', azure: 'Лазурная искра', pearl: 'Лунный жемчуг' },
+    background: 'Фон практики',
+    backgrounds: { none: 'Обсидиановая тишина', horizon: 'Ось астролябии', depth: 'Глубина Атлантиды' },
     sound: 'Звук',
+    timbre: 'Тембр звука',
+    timbres: { tone: 'Тёплый тон', bowl: 'Хрустальная чаша', silk: 'Тёплый шёлк' },
     volume: 'Громкость',
     test: 'Проверить: левое ухо, правое ухо',
     testStop: 'Остановить проверку',
     ears: { left: 'Левое ухо', right: 'Правое ухо' },
+    horizonLabel: 'Горизонт билатеральной стимуляции',
     verticalSound: 'При вертикальном движении звук остаётся в центре.',
     bluetooth: 'Bluetooth-наушники играют с задержкой, и звук может отставать от точки. С проводными они идут вместе.',
     haptics: 'Вибрация',

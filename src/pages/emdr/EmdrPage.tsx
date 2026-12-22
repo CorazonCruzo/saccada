@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { ActiveSet } from './ActiveSet'
 import { BetweenSetsStep } from './BetweenSetsStep'
 import { getEmdrCopy } from './copy'
+import { EmdrHorizonBar } from './EmdrHorizonBar'
 import { LabNotes } from './LabNotes'
 import { LaterCheckCard } from './LaterCheckCard'
 import { PostCheckStep } from './PostCheckStep'
@@ -105,13 +106,16 @@ function EmdrView({ controller, engine, due, onDueClosed, onRestart }: EmdrViewP
   const { copy, lang } = getEmdrCopy(locale)
   const [search, setSearch] = useSearchParams()
   const [volume, setVolume] = useState(() => loadSettings().volume)
+  const [timbre, setTimbre] = useState(() => loadSettings().timbre)
+  const [binduPreset, setBinduPreset] = useState(() => loadSettings().binduPreset)
+  const [activeEar, setActiveEar] = useState<'left' | 'right' | null>(null)
   const [answerLost, setAnswerLost] = useState(false)
   const records = useLiveQuery(() => listLabRecords().catch(() => []), [])
   const { phase, params } = session
   const tab = search.get('tab') === 'notes' ? 'notes' : 'practice'
   const idle = IDLE.includes(phase)
 
-  useEffect(() => { saveSettings({ params, volume }) }, [params, volume])
+  useEffect(() => { saveSettings({ params, volume, timbre, binduPreset }) }, [params, volume, timbre, binduPreset])
 
   // Not on the first render: then the later check above comes first.
   const shownPhase = useRef(phase)
@@ -136,14 +140,16 @@ function EmdrView({ controller, engine, due, onDueClosed, onRestart }: EmdrViewP
 
   if (phase === 'active_set' && session.frozenParams) {
     return (
-      <ActiveSet params={session.frozenParams} volume={volume} engine={engine} label={copy.stopSet}
+      <ActiveSet params={session.frozenParams} volume={volume} timbre={timbre} binduPreset={binduPreset}
+        engine={engine} label={copy.stopSet}
         attach={stop => controller.attachSet(stop)} onEnd={(...report) => controller.endSet(...report)} />
     )
   }
 
   const settings = (
-    <SetSettings copy={copy} lang={lang} params={params} volume={volume} engine={engine}
-      onChange={change => controller.changeParams(change)} onVolumeChange={setVolume} />
+    <SetSettings copy={copy} lang={lang} params={params} volume={volume} timbre={timbre} binduPreset={binduPreset}
+      engine={engine} onChange={change => controller.changeParams(change)} onVolumeChange={setVolume}
+      onTimbreChange={setTimbre} onBinduPresetChange={setBinduPreset} onEarChange={setActiveEar} />
   )
   const [dueRecord] = due
 
@@ -151,6 +157,13 @@ function EmdrView({ controller, engine, due, onDueClosed, onRestart }: EmdrViewP
     <>
       {idle && <>
         <PageHeading title={copy.title} />
+        <EmdrHorizonBar
+          activeEar={activeEar}
+          binduPreset={binduPreset}
+          label={copy.settings.horizonLabel}
+          leftLabel={copy.settings.ears.left}
+          rightLabel={copy.settings.ears.right}
+        />
         {dueRecord && <LaterCheckCard key={dueRecord.id} copy={copy} lang={lang} record={dueRecord}
           onClose={() => onDueClosed(dueRecord.id)} onSaveFailed={() => setAnswerLost(true)} />}
         <Tabs value={tab} onValueChange={openTab} className="mt-5">

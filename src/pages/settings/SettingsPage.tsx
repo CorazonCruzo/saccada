@@ -1,23 +1,26 @@
-import { Check, Moon, Sun, SunMoon } from 'lucide-react'
+import { Check, Moon, Sun, SunMoon, Sunrise } from 'lucide-react'
 import { useTranslation, useLocaleStore, locales, localeNames } from '@/shared/lib/i18n'
 import { useDocumentMeta } from '@/shared/lib/seo'
 import { useThemeStore, type ThemeMode } from '@/shared/lib/theme'
 import { Button } from '@/shared/ui/button'
 import { PageHeading } from '@/shared/ui/page-heading'
+import { getPrivacyCopy } from './copy'
 import { PrivacySection } from './PrivacySection'
 
-const themeModes: ThemeMode[] = ['light', 'dark', 'system']
-const themeIcons = { light: Sun, dark: Moon, system: SunMoon }
+const themeModes: ThemeMode[] = ['light', 'dark', 'solar', 'system']
+const themeIcons = { light: Sun, dark: Moon, solar: Sunrise, system: SunMoon }
 
 export default function SettingsPage() {
   const { t } = useTranslation()
   useDocumentMeta('settings')
   const { locale, setLocale } = useLocaleStore()
+  const { copy: extra } = getPrivacyCopy(locale)
   const { mode, setMode } = useThemeStore()
   const languages = new Intl.DisplayNames([locale], { type: 'language' })
   const themeLabels = {
     light: t.settingsPage.themeLight,
     dark: t.settingsPage.themeDark,
+    solar: extra.themeSolar,
     system: t.settingsPage.themeSystem,
   }
 
@@ -28,7 +31,7 @@ export default function SettingsPage() {
 
         <section className="mt-7">
           <h2 className="font-display text-xl text-text-bright">{t.settingsPage.theme}</h2>
-          <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {themeModes.map(m => {
               const Icon = themeIcons[m]
               return (
@@ -45,6 +48,9 @@ export default function SettingsPage() {
               )
             })}
           </div>
+          {mode === 'solar' && (
+            <p className="mt-3 text-sm text-text-muted">{extra.themeSolarHint}</p>
+          )}
         </section>
 
         <section className="mt-8">

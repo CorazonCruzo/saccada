@@ -1,5 +1,5 @@
 import { FireSelector } from '@/features/animation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AudioLines, ChevronRight, MoveHorizontal, ScanEye, Camera, Bell, Clock3, Headphones, Play, SlidersHorizontal, VolumeX } from 'lucide-react'
@@ -21,8 +21,32 @@ export default function HomePage() {
   const { selectedPattern, fireStyle, selectPattern, sessionDuration, eyeTrackingEnabled, soundEnabled, bellsOnly } = useSessionStore()
   const [params, setParams] = useSearchParams()
   const [dialog, setDialog] = useState<'start' | 'settings' | 'preview' | null>(() => params.has('camera') ? 'settings' : null)
+  const [entering, setEntering] = useState(false)
+  const enterTimerRef = useRef<number | null>(null)
   const { t, tp, locale, showDevanagari } = useTranslation()
   const startSession = useStartSession()
+
+  useEffect(() => () => {
+    if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current)
+  }, [])
+
+  function beginPractice() {
+    if (!accepted) {
+      setDialog('start')
+      return
+    }
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!isAtlantis || reduced || import.meta.env.MODE === 'test') {
+      void startSession()
+      return
+    }
+    if (entering) return
+    setEntering(true)
+    enterTimerRef.current = window.setTimeout(() => {
+      enterTimerRef.current = null
+      void startSession()
+    }, 420)
+  }
   useDocumentMeta('home')
   const { accepted } = useConsent()
   const { copy: emdr, lang: emdrLang } = getEmdrCopy(locale)
@@ -40,7 +64,8 @@ export default function HomePage() {
     <main>
       <section className="quick-practice" data-motion={selectedPattern.trajectory}
         data-fire={isAtlantis && selectedPattern.visual === 'flame' ? fireStyle : undefined}
-        data-visual={selectedPattern.visual} data-pattern={isAtlantis ? selectedPattern.id : undefined} aria-label={t.home.quickStart}>
+        data-visual={selectedPattern.visual} data-pattern={isAtlantis ? selectedPattern.id : undefined}
+        data-entering={entering || undefined} aria-label={t.home.quickStart}>
         <div className="quick-copy" aria-live="polite" aria-atomic="true">
           <p className="eyebrow">
             <span>{String(index + 1).padStart(2, '0')} <span>/ {allPatterns.length}</span></span>
@@ -61,7 +86,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="quick-controls">
-          <button className="start" onClick={() => accepted ? startSession() : setDialog('start')}>
+          <button className="start" onClick={beginPractice}>
             {isAtlantis ? (
               <svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" aria-hidden="true">
                 <path d="M2 2L18 11 2 20Z" strokeWidth="1.5" />

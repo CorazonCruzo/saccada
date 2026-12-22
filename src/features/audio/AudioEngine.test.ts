@@ -55,6 +55,16 @@ function createMockBufferSource() {
   }
 }
 
+function createMockBiquadFilter() {
+  return {
+    type: 'lowpass' as BiquadFilterType,
+    frequency: createMockParam(440),
+    Q: createMockParam(1),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  }
+}
+
 function createMockContext() {
   return {
     state: 'running' as AudioContextState,
@@ -67,6 +77,7 @@ function createMockContext() {
     createPeriodicWave: vi.fn(() => ({})),
     createGain: vi.fn(() => createMockGain()),
     createStereoPanner: vi.fn(() => createMockPanner()),
+    createBiquadFilter: vi.fn(() => createMockBiquadFilter()),
     createBuffer: vi.fn((_channels: number, length: number, sampleRate: number) => ({
       getChannelData: vi.fn(() => new Float32Array(length)),
       sampleRate,
@@ -523,6 +534,36 @@ describe('AudioEngine', () => {
       const firstOsc = mockCtx.createOscillator.mock.results[0].value
       engine.start(drone) // switches mode
       expect(firstOsc.stop).toHaveBeenCalled()
+    })
+
+    it('supports warm silk bilateral timbre with lowpass-filtered pink noise', () => {
+      const engine = new AudioEngine()
+      engine.init()
+      engine.start({ ...bilateral, bilateralTimbre: 'silk' })
+
+      expect(mockCtx.createBiquadFilter).toHaveBeenCalledTimes(1)
+      expect(mockCtx.createBufferSource).toHaveBeenCalledTimes(1)
+      engine.setPan(-0.8)
+      engine.stop(0.05)
+      vi.advanceTimersByTime(100)
+    })
+
+    it('triggers panned crystal bowl chimes on left/right turns for bowl timbre', () => {
+      const engine = new AudioEngine()
+      engine.init()
+      engine.start({ ...bilateral, bilateralTimbre: 'bowl' })
+
+      const beforeOscs = mockCtx.createOscillator.mock.calls.length
+      const beforePanners = mockCtx.createStereoPanner.mock.calls.length
+      engine.triggerBilateralEdge('left')
+      expect(mockCtx.createOscillator.mock.calls.length).toBeGreaterThan(beforeOscs)
+      expect(mockCtx.createStereoPanner.mock.calls.length).toBe(beforePanners + 1)
+
+      // No-op when timbre is tone
+      engine.start({ ...bilateral, bilateralTimbre: 'tone' })
+      const toneOscs = mockCtx.createOscillator.mock.calls.length
+      engine.triggerBilateralEdge('right')
+      expect(mockCtx.createOscillator.mock.calls.length).toBe(toneOscs)
     })
   })
 })

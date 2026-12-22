@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { setDurationMs, type StimulusParams } from '@/core'
+import type { BilateralTimbre } from '@/entities/pattern'
 import type { AudioEngine } from '@/features/audio'
 import { Choices } from '@/features/safety'
 import { isHapticsSupported } from '@/platform'
 import { Button } from '@/shared/ui/button'
 import { Slider } from '@/shared/ui/slider'
 import type { EmdrCopy } from './copy'
-import { AMPLITUDE, CYCLE_MS, DOT_SCALE, PASSES, TRAJECTORIES, audioConfigFor, gainFor } from './settings'
+import { EmdrHorizonBar } from './EmdrHorizonBar'
+import {
+  AMPLITUDE, BILATERAL_TIMBRES, BINDU_HEX, BINDU_PRESETS, CYCLE_MS, DOT_SCALE, EMDR_BACKGROUNDS, PASSES, TRAJECTORIES,
+  audioConfigFor, gainFor, type EmdrBackgroundId, type EmdrBinduPreset,
+} from './settings'
 
 const EAR_MS = 1100
 
@@ -15,17 +20,26 @@ interface SetSettingsProps {
   lang: string
   params: Readonly<StimulusParams>
   volume: number
+  timbre: BilateralTimbre
+  binduPreset: EmdrBinduPreset
   engine: AudioEngine
   onChange: (params: Partial<StimulusParams>) => void
   onVolumeChange: (volume: number) => void
+  onTimbreChange: (timbre: BilateralTimbre) => void
+  onBinduPresetChange: (preset: EmdrBinduPreset) => void
+  onEarChange?: (ear: 'left' | 'right' | null) => void
 }
 
-export function SetSettings({ copy, lang, params, volume, engine, onChange, onVolumeChange }: SetSettingsProps) {
+export function SetSettings({
+  copy, lang, params, volume, timbre, binduPreset, engine,
+  onChange, onVolumeChange, onTimbreChange, onBinduPresetChange, onEarChange,
+}: SetSettingsProps) {
   const { settings } = copy
   const format = (value: number, digits = 1) =>
     new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
   const percent = (value: number) => new Intl.NumberFormat(lang, { style: 'percent' }).format(value)
   const canVibrate = isHapticsSupported()
+  const activeBackground: EmdrBackgroundId = EMDR_BACKGROUNDS.find(bg => bg === params.backgroundId) ?? 'none'
 
   return (
     <details className="border-y border-border-ornament py-1">
@@ -64,13 +78,65 @@ export function SetSettings({ copy, lang, params, volume, engine, onChange, onVo
             value={[params.visualScale]} onValueChange={([visualScale]) => onChange({ visualScale })} />
         </Setting>
 
+        <Setting title={settings.bindu}>
+          <Choices
+            label={settings.bindu}
+            value={binduPreset}
+            className="grid-cols-1 min-[380px]:grid-cols-3 [&>button]:text-[13px]"
+            options={BINDU_PRESETS.map(value => ({
+              value,
+              text: (
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: BINDU_HEX[value],
+                      boxShadow: `inset 0 0 0 1px rgba(9, 18, 22, 0.55), 0 0 8px ${BINDU_HEX[value]}`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  {settings.binduPresets[value]}
+                </span>
+              ),
+            }))}
+            onSelect={onBinduPresetChange}
+          />
+        </Setting>
+
+        <Setting title={settings.background}>
+          <Choices
+            label={settings.background}
+            value={activeBackground}
+            className="grid-cols-1 min-[380px]:grid-cols-3 [&>button]:text-[13px]"
+            options={EMDR_BACKGROUNDS.map(value => ({ value, text: settings.backgrounds[value] }))}
+            onSelect={backgroundId => onChange({ backgroundId })}
+          />
+        </Setting>
+
         <div>
           <Toggle label={settings.sound} checked={params.soundEnabled} onChange={soundEnabled => onChange({ soundEnabled })} />
           {params.soundEnabled && (
-            <div className="mt-2 space-y-4">
+            <div className="mt-3 space-y-4">
+              <Setting title={settings.timbre}>
+                <Choices
+                  label={settings.timbre}
+                  value={timbre}
+                  className="grid-cols-1 min-[380px]:grid-cols-3 [&>button]:text-[13px]"
+                  options={BILATERAL_TIMBRES.map(value => ({ value, text: settings.timbres[value] }))}
+                  onSelect={onTimbreChange}
+                />
+              </Setting>
               <Slider aria-label={settings.volume} min={0} max={100} step={1} value={[volume]}
                 onValueChange={([value]) => { onVolumeChange(value); engine.setVolume(gainFor(value)) }} />
-              <EarTest copy={copy} params={params} volume={volume} engine={engine} />
+              <EarTest
+                copy={copy}
+                params={params}
+                volume={volume}
+                timbre={timbre}
+                binduPreset={binduPreset}
+                engine={engine}
+                onEarChange={onEarChange}
+              />
               {params.trajectory === 'vertical' && <Hint>{settings.verticalSound}</Hint>}
               <Hint>{settings.bluetooth}</Hint>
             </div>
@@ -115,15 +181,29 @@ function Toggle({ label, checked, disabled, onChange }: {
   )
 }
 
-/** Plays the tone of the set in the left ear, then in the right one. */
-function EarTest({ copy, params, volume, engine }: { copy: EmdrCopy; params: Readonly<StimulusParams>; volume: number; engine: AudioEngine }) {
+/** Plays the chosen timbre in the left ear, then in the right one, while sweeping the live bindu. */
+function EarTest({
+  copy, params, volume, timbre, binduPreset, engine, onEarChange,
+}: {
+  copy: EmdrCopy
+  params: Readonly<StimulusParams>
+  volume: number
+  timbre: BilateralTimbre
+  binduPreset: EmdrBinduPreset
+  engine: AudioEngine
+  onEarChange?: (ear: 'left' | 'right' | null) => void
+}) {
   const [ear, setEar] = useState<'left' | 'right' | null>(null)
   const activeRef = useRef(false)
+  const earCallbackRef = useRef(onEarChange)
+  useEffect(() => { earCallbackRef.current = onEarChange }, [onEarChange])
 
   useEffect(() => {
     activeRef.current = ear !== null
+    earCallbackRef.current?.(ear)
     if (!ear) return
     engine.setPan(ear === 'left' ? -1 : 1)
+    engine.triggerBilateralEdge?.(ear)
     const timer = setTimeout(() => {
       if (ear === 'right') {
         activeRef.current = false
@@ -136,6 +216,7 @@ function EarTest({ copy, params, volume, engine }: { copy: EmdrCopy; params: Rea
 
   // Only stop audio on unmount if the ear test was actually playing.
   useEffect(() => () => {
+    earCallbackRef.current?.(null)
     if (activeRef.current) engine.stop(0.06)
   }, [engine])
 
@@ -149,16 +230,28 @@ function EarTest({ copy, params, volume, engine }: { copy: EmdrCopy; params: Rea
     activeRef.current = true
     engine.init()
     engine.setVolume(gainFor(volume))
-    engine.start(audioConfigFor(params))
+    engine.start(audioConfigFor(params, timbre))
     setEar('left')
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <Button variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={toggle}>
-        {ear ? copy.settings.testStop : copy.settings.test}
-      </Button>
-      <span role="status" className="text-sm font-semibold text-gold">{ear && copy.settings.ears[ear]}</span>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Button variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={toggle}>
+          {ear ? copy.settings.testStop : copy.settings.test}
+        </Button>
+        <span role="status" className="text-sm font-semibold text-gold">{ear && copy.settings.ears[ear]}</span>
+      </div>
+      {ear && (
+        <EmdrHorizonBar
+          compact
+          activeEar={ear}
+          binduPreset={binduPreset}
+          label={copy.settings.horizonLabel}
+          leftLabel={copy.settings.ears.left}
+          rightLabel={copy.settings.ears.right}
+        />
+      )}
     </div>
   )
 }

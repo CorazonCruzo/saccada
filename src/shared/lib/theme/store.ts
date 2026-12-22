@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ThemeMode = 'light' | 'dark' | 'system'
+export type ThemeMode = 'light' | 'dark' | 'system' | 'solar'
 
 interface ThemeStore {
   mode: ThemeMode
@@ -18,8 +18,12 @@ export const useThemeStore = create<ThemeStore>()(
   ),
 )
 
-/** Resolve 'system' to 'light' or 'dark' based on OS preference */
-export function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
+/** Resolve 'system' or 'solar' to 'light' or 'dark' */
+export function resolveTheme(mode: ThemeMode, now: Date = new Date()): 'light' | 'dark' {
+  if (mode === 'solar') {
+    const hour = now.getHours()
+    return hour >= 7 && hour < 19 ? 'light' : 'dark'
+  }
   if (mode !== 'system') return mode
   if (typeof window === 'undefined') return 'dark'
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'

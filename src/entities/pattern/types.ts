@@ -1,6 +1,7 @@
 export type TrajectoryType = 'horizontal' | 'vertical' | 'circular' | 'diagonal' | 'figure8' | 'fixation'
 export type EasingType = 'linear' | 'sine' | 'ease-in-out'
 export type AudioMode = 'bilateral' | 'binaural' | 'drone' | 'rhythmic'
+export type BilateralTimbre = 'tone' | 'bowl' | 'silk'
 export type VisualType = 'bindu' | 'flame'
 export type PatternCategory = 'drishti' | 'emdr' | 'sleep'
 export type BinduColorToken = 'saffron' | 'teal' | 'lotus' | 'indigo'
@@ -47,6 +48,8 @@ export interface AudioConfig {
   droneLevels?: number[]
   /** Hz offset for a pair of bilateral oscillators. */
   bilateralDetune?: number
+  /** Timbre synthesis flavor for bilateral mode: warm tone, crystal bowl edge chime, or warm silk noise. */
+  bilateralTimbre?: BilateralTimbre
   /** Pitch rise in Hz when the target reaches the top of the screen. */
   pitchBendRange?: number
   /** ms interval between singing bowl strikes on drone. Sama: 35000 */

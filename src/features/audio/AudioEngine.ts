@@ -1,4 +1,4 @@
-import type { AudioConfig } from '@/entities/pattern'
+import type { AudioConfig, BilateralTimbre } from '@/entities/pattern'
 
 /**
  * WebAudio synthesis engine. Plain TypeScript class — not a hook.
@@ -23,6 +23,11 @@ export class AudioEngine {
   private isPlaying = false
   private bellRoot = 180
   private panLevel: GainNode | null = null
+  private panBaseGain = 0.095
+  private panSwellGain = 0.087
+  private bilateralTimbre: BilateralTimbre = 'tone'
+  private bilateralFreq = 396
+  private bilateralFilter: BiquadFilterNode | null = null
   private pulseHz = 0
   private pulseSpeed = 1
 
@@ -81,13 +86,52 @@ export class AudioEngine {
     this.stopNodes()
     const ctx = this.ensureCtx()
     this.currentMode = 'bilateral'
+    const timbre: BilateralTimbre = config.bilateralTimbre ?? 'tone'
+    this.bilateralTimbre = timbre
+    this.bilateralFreq = config.frequency
     const detune = config.bilateralDetune ?? 0
 
     this.pannerNode = ctx.createStereoPanner()
     this.pannerNode.pan.value = 0
     this.pannerNode.connect(this.masterGain!)
 
-    if (detune > 0) {
+    if (timbre === 'silk') {
+      const gain = ctx.createGain()
+      this.panBaseGain = 0.16
+      this.panSwellGain = 0.15
+      gain.gain.value = this.panBaseGain
+      this.panLevel = gain
+      gain.connect(this.pannerNode)
+
+      let target: AudioNode = gain
+      if (typeof ctx.createBiquadFilter === 'function') {
+        const filter = ctx.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.frequency.value = 520
+        filter.Q.value = 0.9
+        filter.connect(gain)
+        this.bilateralFilter = filter
+        target = filter
+      }
+      this.startPinkNoise(ctx, 1, target)
+      this.gains.push(gain)
+    } else if (timbre === 'bowl') {
+      // Ultra-soft centered breath floor; distinct crystal chimes fire on each L/R edge turn.
+      const osc = ctx.createOscillator()
+      osc.type = 'sine'
+      osc.frequency.value = config.frequency * 0.5
+      const gain = ctx.createGain()
+      this.panBaseGain = 0.018
+      this.panSwellGain = 0.012
+      gain.gain.value = this.panBaseGain
+      this.panLevel = gain
+
+      osc.connect(gain)
+      gain.connect(this.pannerNode)
+      osc.start()
+      this.oscillators.push(osc)
+      this.gains.push(gain)
+    } else if (detune > 0) {
       // Dual oscillators with ±detune for richer bilateral tone
       const oscA = ctx.createOscillator()
       oscA.type = config.waveform
@@ -115,7 +159,9 @@ export class AudioEngine {
     } else {
       const osc = this.voice(ctx, config)
       const gain = ctx.createGain()
-      gain.gain.value = 0.095
+      this.panBaseGain = 0.095
+      this.panSwellGain = 0.087
+      gain.gain.value = this.panBaseGain
       this.panLevel = gain
 
       osc.connect(gain)
@@ -345,7 +391,53 @@ export class AudioEngine {
     if (!this.pannerNode || !this.ctx || this.currentMode !== 'bilateral') return
     const pan = Math.max(-1, Math.min(1, value))
     this.ramp(this.pannerNode.pan, pan, 0.035)
-    if (this.panLevel) this.ramp(this.panLevel.gain, .095 + .087 * Math.abs(pan), .045)
+    if (this.panLevel) this.ramp(this.panLevel.gain, this.panBaseGain + this.panSwellGain * Math.abs(pan), .045)
+  }
+
+  /**
+   * Fires a panned crystal-bowl chime on each left/right turn when bilateralTimbre === 'bowl'.
+   * No-op for other modes or timbres so callers can invoke unconditionally on edge reversals.
+   */
+  triggerBilateralEdge(side: 'left' | 'right' | 'top' | 'bottom' | number): void {
+    if (!this.ctx || !this.masterGain || this.currentMode !== 'bilateral' || this.bilateralTimbre !== 'bowl') return
+    const pan = typeof side === 'number'
+      ? Math.max(-1, Math.min(1, side))
+      : side === 'left' ? -0.92 : side === 'right' ? 0.92 : 0
+    this.strikeCrystalChime(this.ctx, this.bilateralFreq, pan)
+  }
+
+  private strikeCrystalChime(ctx: AudioContext, baseFreq: number, panValue: number): void {
+    const panner = ctx.createStereoPanner()
+    panner.pan.value = panValue
+    panner.connect(this.masterGain!)
+
+    // Crystal bowl harmonic profile: warm fundamental + luminous octave + airy shimmer
+    const partials = [1.0, 2.0, 3.01, 4.18]
+    const weights = [0.16, 0.055, 0.022, 0.009]
+    const decays = [1.45, 1.05, 0.72, 0.45]
+    const now = ctx.currentTime
+
+    for (let i = 0; i < partials.length; i++) {
+      const osc = ctx.createOscillator()
+      osc.type = 'sine'
+      osc.frequency.value = baseFreq * partials[i]
+
+      const gain = ctx.createGain()
+      gain.gain.setValueAtTime(0, now)
+      gain.gain.linearRampToValueAtTime(weights[i], now + 0.018)
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + decays[i])
+
+      osc.connect(gain)
+      gain.connect(panner)
+
+      this.strikes.add(osc)
+      osc.onended = () => {
+        this.strikes.delete(osc)
+        if (i === 0) panner.disconnect()
+      }
+      osc.start(now)
+      osc.stop(now + decays[i] + 0.05)
+    }
   }
 
   setPulseSpeed(multiplier: number) {
@@ -496,7 +588,7 @@ export class AudioEngine {
   }
 
   /** Pink noise generated via Paul Kellet's algorithm, looped buffer */
-  private startPinkNoise(ctx: AudioContext, level: number): void {
+  private startPinkNoise(ctx: AudioContext, level: number, destination: AudioNode = this.masterGain!): void {
     const bufferSize = ctx.sampleRate * 6
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
     const data = buffer.getChannelData(0)
@@ -532,7 +624,7 @@ export class AudioEngine {
     this.noiseGain.gain.value = level
 
     this.noiseSource.connect(this.noiseGain)
-    this.noiseGain.connect(this.masterGain!)
+    this.noiseGain.connect(destination)
     this.noiseSource.start()
   }
 
@@ -690,6 +782,10 @@ export class AudioEngine {
       this.lfoGain.disconnect()
       this.lfoGain = null
     }
+    if (this.bilateralFilter) {
+      this.bilateralFilter.disconnect()
+      this.bilateralFilter = null
+    }
     if (this.pannerNode) {
       this.pannerNode.disconnect()
       this.pannerNode = null
@@ -697,5 +793,8 @@ export class AudioEngine {
     this.oscillators = []
     this.gains = []
     this.currentMode = null
+    this.bilateralTimbre = 'tone'
+    this.panBaseGain = 0.095
+    this.panSwellGain = 0.087
   }
 }
