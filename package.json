@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:portable": "node scripts/build-portable.mjs",
+    "typecheck:core": "tsc -p tsconfig.core.json",
     "test": "vitest run",
     "lint": "eslint .",
     "preview": "vite preview",
