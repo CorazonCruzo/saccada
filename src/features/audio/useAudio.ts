@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { AudioEngine } from './AudioEngine'
 
 /** Singleton audio engine instance, shared across the app */
@@ -16,13 +16,13 @@ function getEngine(): AudioEngine {
  * Handles cleanup on unmount.
  */
 export function useAudio() {
-  const engineRef = useRef(getEngine())
+  const [engine] = useState(getEngine)
 
   useEffect(() => {
     return () => {
-      engineRef.current.stop()
+      engine.stop()
     }
-  }, [])
+  }, [engine])
 
-  return engineRef.current
+  return engine
 }

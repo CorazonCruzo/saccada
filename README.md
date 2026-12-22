@@ -13,7 +13,7 @@ Privacy by design: everything runs locally in your browser. No servers, no accou
 Three traditions, millennia apart, independently discovered the same thing: rhythmic eye movements alter the state of consciousness.
 
 1. **Drishti Bheda (Natya Shastra):** 2,000-year-old Indian classical dance tradition codifying 8 precise eye movements tied to specific emotional and cognitive states.
-2. **EMDR:** Clinical standard for trauma processing through bilateral stimulation, discovered by Francine Shapiro in 1989 and recognized by the WHO for PTSD treatment.
+2. **EMDR:** Clinical psychotherapy method using bilateral stimulation, discovered by Francine Shapiro in 1989 and recognized by the WHO for PTSD (Saccada implements only the rhythmic bilateral stimulation component for everyday self-practice, not clinical therapy).
 3. **REM Neuroscience:** The brain's natural mechanism for consolidating memory and processing emotions via rapid eye movements during sleep.
 
 Saccada is the first tool to bring all three together — free, open source, and running entirely in your browser.
@@ -44,7 +44,7 @@ Each pattern is a unique combination of trajectory, speed, amplitude, sound prof
 | Pattern | Movement | Effect |
 |---------|----------|--------|
 | **Trataka** | Candle flame fixation | Deep concentration, afterimage observation |
-| **EMDR Classic** | Standard bilateral, max amplitude | Most researched form of bilateral stimulation |
+| **EMDR Classic** | Standard bilateral, max amplitude | Most researched form of bilateral stimulation (everyday worries) |
 | **EMDR Diagonal** | Diagonal bilateral | Alternative bilateral engaging more eye muscles |
 | **Sleep REM** | Slow figure-8 + theta binaural beats | Pre-sleep relaxation (hypothesis) |
 

@@ -69,6 +69,8 @@ export class EyeTracker {
    * Returns true if a sample was captured (face detected), false otherwise.
    */
   recordCalibrationPoint(_x: number, _y: number): boolean {
+    void _x
+    void _y
     const sample = this.pipeline.captureCalibrationSample()
     if (!sample) return false
     // Filter blinks — closed eyes produce unreliable iris landmarks

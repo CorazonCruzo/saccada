@@ -178,11 +178,11 @@ describe('drawBackground', () => {
     const arcCalls2: number[][] = []
 
     const ctx1 = createMockCtx()
-    ;(ctx1 as any).arc = vi.fn((...args: number[]) => { arcCalls1.push(args) })
+    ctx1.arc = vi.fn((...args: number[]) => { arcCalls1.push(args) }) as unknown as CanvasRenderingContext2D['arc']
     drawBackground('seed-of-life', ctx1, 100, 100, 0, 0, 0.15, 1, '#a', '#b', '#c')
 
     const ctx2 = createMockCtx()
-    ;(ctx2 as any).arc = vi.fn((...args: number[]) => { arcCalls2.push(args) })
+    ctx2.arc = vi.fn((...args: number[]) => { arcCalls2.push(args) }) as unknown as CanvasRenderingContext2D['arc']
     drawBackground('seed-of-life', ctx2, 100, 100, 0, 0, 0.15, 2, '#a', '#b', '#c')
 
     // Center circle radius at scale 1: 50, at scale 2: 100
