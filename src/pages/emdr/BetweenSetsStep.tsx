@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { canStartSet, suggestsGrounding, type EmdrSessionState } from '@/core'
+import { ChangeScale, DistressScale, StepHeading } from '@/features/safety'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import type { EmdrCopy } from './copy'
-import { ChangeScale, DistressScale } from './Scale'
 import type { Answers } from './sessionController'
-import { StepHeading } from './StepHeading'
 
 /**
  * A touch that stops a set can also produce a click a moment later, now over

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
-import type { EmdrCopy } from './copy'
+import type { SafetyCopy } from './copy'
 import { formatChange } from './format'
 
 interface ChoicesProps<T extends string | number> {
@@ -27,7 +27,7 @@ export function Choices<T extends string | number>({ label, options, value, onSe
 }
 
 interface ScaleProps {
-  copy: EmdrCopy
+  copy: SafetyCopy
   value: number | null
   onSelect: (value: number) => void
 }

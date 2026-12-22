@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { LAB_EFFECT_KINDS, isWorsening, type EmdrSessionState, type LabEffect, type LabEffectKind, type LaterCheckDelay } from '@/core'
+import { ChangeScale, Choices, DistressScale, StepHeading } from '@/features/safety'
 import { Button } from '@/shared/ui/button'
 import type { EmdrCopy } from './copy'
-import { ChangeScale, Choices, DistressScale } from './Scale'
 import type { Answers, PostCheck } from './sessionController'
-import { StepHeading } from './StepHeading'
 
 const SEVERITIES = [1, 2, 3] as const
 

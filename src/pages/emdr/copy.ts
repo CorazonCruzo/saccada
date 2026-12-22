@@ -1,11 +1,13 @@
 import type { EdgeSide, LabEffectKind, LabStatus, LabStopReason, StimulusTrajectory } from '@/core'
+import { pickReviewed, safetyEn, safetyRu } from '@/features/safety'
 import type { Locale } from '@/shared/lib/i18n'
 
 /**
- * Texts of the EMDR sets in English and Russian. The other languages show
- * English on purpose: a consent text must not go out in an unreviewed translation.
+ * Texts of the EMDR sets in English and Russian, on top of the shared ones from
+ * `@/features/safety`. The other languages show English on purpose.
  */
 const en = {
+  ...safetyEn,
   title: 'EMDR sets',
   homeTitle: 'EMDR Sets',
   homeDetail: 'Bilateral Stimulation',
@@ -15,38 +17,8 @@ const en = {
   notesTab: 'Notes',
   loading: 'Opening your notes…',
   saveFailed: 'This device did not let us save. The practice works, but no note will be left.',
-  skip: 'Skip',
-
-  consent: {
-    title: 'This is an experiment, and you run it on yourself',
-    paragraphs: [
-      'The movement and sound here resemble the stimulation used in EMDR. This is not therapy and not a medical device.',
-      'We do not know how you will react. We assume that a short practice usually changes almost nothing, but this is not proven. Painful memories, anxiety or dizziness may come up, sometimes hours later.',
-      'Start with two or three minutes. Watch how you feel during the practice and until the next day. If you feel worse, stop and do not repeat it.',
-      'If you have epilepsy, psychosis, dissociation, severe trauma or thoughts of suicide, do not practise without a specialist.',
-      'Trying it is your decision, and you take the risk. The notes will help you see what changes.',
-    ],
-    age: 'I am 18 or older',
-    accept: 'I understand, I’ll try',
-    more: 'Learn more',
-    stopTitle: 'How to stop',
-    stop: 'Touch the screen anywhere and the set stops at once: movement, sound and vibration. Every next set starts only when you press the button.',
-    groundingTitle: 'If it gets heavy',
-    dataTitle: 'What is saved',
-    data: 'This agreement and your notes stay on this device. They leave it only if you export the file yourself.',
-    crisis: 'If you are in danger or thinking about suicide, do not start. Call the emergency services or someone close to you.',
-  },
-
-  distressNow: 'Distress right now',
   distressAfter: 'Distress after',
-  distressLow: '0: calm',
-  distressHigh: '10: the worst it can be',
   preCheckHint: 'One touch, and you can start.',
-  changeQuestion: 'How are you now compared with the start?',
-  change: {
-    '-3': 'Much worse', '-2': 'Worse', '-1': 'A little worse', '0': 'The same', '1': 'A little better', '2': 'Better', '3': 'Much better',
-  } as Record<string, string>,
-
   settings: {
     title: 'Set settings',
     passes: 'Passes',
@@ -78,6 +50,7 @@ const en = {
     start: (set: number) => `Start set ${set}`,
   },
   stopSet: 'Stop the set',
+  leave: 'Leave the practice',
 
   between: {
     title: (set: number) => `Set ${set} is over`,
@@ -90,20 +63,6 @@ const en = {
     ground: 'Ground yourself',
     finish: 'Finish and write it down',
     worse: 'It got heavier. Another set is not what you need now. Ground yourself first.',
-  },
-
-  grounding: {
-    title: 'Come back to the room',
-    steps: [
-      ['5', 'things you can see'],
-      ['4', 'things you can touch'],
-      ['3', 'sounds you can hear'],
-      ['2', 'smells you notice'],
-      ['1', 'slow breath out'],
-    ],
-    calmer: 'I feel calmer',
-    leave: 'Leave the practice',
-    help: 'If it does not ease, call someone close to you or a specialist. If you are in danger, call the emergency services.',
   },
 
   post: {
@@ -128,7 +87,6 @@ const en = {
     title: 'Written down',
     titleUnsaved: 'The practice is over',
     text: 'Watch how you feel until tomorrow. If you feel worse, do not repeat it.',
-    worse: 'That is enough for today. If it stays heavy, talk to someone close to you or to a specialist.',
     notes: 'Open the notes',
     again: 'New practice',
     home: 'Home',
@@ -168,6 +126,7 @@ const en = {
 export type EmdrCopy = typeof en
 
 const ru: EmdrCopy = {
+  ...safetyRu,
   title: 'EMDR-сеты',
   homeTitle: 'EMDR-сеты',
   homeDetail: 'Билатеральная стимуляция',
@@ -177,38 +136,8 @@ const ru: EmdrCopy = {
   notesTab: 'Записки',
   loading: 'Открываем записки…',
   saveFailed: 'Не удалось сохранить на этом устройстве. Практика работает, но записки не останется.',
-  skip: 'Пропустить',
-
-  consent: {
-    title: 'Это эксперимент, и вы проводите его на себе',
-    paragraphs: [
-      'Движение и звук здесь похожи на стимуляцию в EMDR. Это не терапия и не медицинское устройство.',
-      'Мы не знаем, как отреагируете вы. Предполагаем, что короткая практика чаще всего почти ничего не меняет, но это не доказано. Могут подняться тяжёлые воспоминания, тревога, головокружение, иногда спустя часы.',
-      'Начните с двух-трёх минут. Наблюдайте за собой во время практики и до следующего дня. Стало хуже — остановитесь и не повторяйте.',
-      'При эпилепсии, психозе, диссоциации, тяжёлой травме или мыслях о самоубийстве не практикуйте без специалиста.',
-      'Решение попробовать и риск вы берёте на себя. Записки помогут заметить перемены.',
-    ],
-    age: 'Мне исполнилось 18 лет',
-    accept: 'Понимаю, попробую',
-    more: 'Подробнее',
-    stopTitle: 'Как остановиться',
-    stop: 'Коснитесь экрана в любом месте, и сет сразу остановится: движение, звук и вибрация. Каждый следующий сет начинается, только когда вы нажмёте кнопку.',
-    groundingTitle: 'Если станет тяжело',
-    dataTitle: 'Что сохраняется',
-    data: 'Соглашение и записки остаются на этом устройстве. Наружу они попадут, только если вы сами экспортируете файл.',
-    crisis: 'Если вам угрожает опасность или вы думаете о самоубийстве, не начинайте. Позвоните в экстренную службу или близкому человеку.',
-  },
-
-  distressNow: 'Беспокойство сейчас',
   distressAfter: 'Беспокойство после',
-  distressLow: '0 — спокойно',
-  distressHigh: '10 — сильнее не бывает',
   preCheckHint: 'Одно касание, и можно начинать.',
-  changeQuestion: 'Как вы сейчас по сравнению с началом?',
-  change: {
-    '-3': 'Сильно хуже', '-2': 'Хуже', '-1': 'Немного хуже', '0': 'Так же', '1': 'Немного лучше', '2': 'Лучше', '3': 'Сильно лучше',
-  },
-
   settings: {
     title: 'Настройки сета',
     passes: 'Проходы',
@@ -240,6 +169,7 @@ const ru: EmdrCopy = {
     start: set => `Начать сет ${set}`,
   },
   stopSet: 'Остановить сет',
+  leave: 'Выйти из практики',
 
   between: {
     title: set => `Сет ${set} завершён`,
@@ -252,20 +182,6 @@ const ru: EmdrCopy = {
     ground: 'Заземлиться',
     finish: 'Завершить и записать',
     worse: 'Стало тяжелее. Ещё один сет сейчас не нужен. Сначала заземлитесь.',
-  },
-
-  grounding: {
-    title: 'Вернитесь сюда, в комнату',
-    steps: [
-      ['5', 'вещей, которые вы видите'],
-      ['4', 'вещи, которых можете коснуться'],
-      ['3', 'звука вокруг'],
-      ['2', 'запаха'],
-      ['1', 'медленный выдох'],
-    ],
-    calmer: 'Мне спокойнее',
-    leave: 'Выйти из практики',
-    help: 'Если не отпускает, позвоните близкому человеку или специалисту. Если вам угрожает опасность, звоните в экстренную службу.',
   },
 
   post: {
@@ -290,7 +206,6 @@ const ru: EmdrCopy = {
     title: 'Записано',
     titleUnsaved: 'Практика закончена',
     text: 'Понаблюдайте за собой до завтра. Если станет хуже, не повторяйте.',
-    worse: 'На сегодня достаточно. Если тяжесть не проходит, поговорите с близким человеком или специалистом.',
     notes: 'Открыть записки',
     again: 'Новая практика',
     home: 'На главную',
@@ -328,6 +243,6 @@ const ru: EmdrCopy = {
 }
 
 /** `lang` is the language of the returned text, which can differ from the interface. */
-export function getEmdrCopy(locale: Locale): { copy: EmdrCopy; lang: 'ru' | 'en' } {
-  return locale === 'ru' ? { copy: ru, lang: 'ru' } : { copy: en, lang: 'en' }
+export function getEmdrCopy(locale: Locale) {
+  return pickReviewed(locale, { en, ru })
 }

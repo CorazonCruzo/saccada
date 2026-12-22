@@ -7,12 +7,17 @@ export const fireStyles = ['helios', 'sun', 'bonfire', 'spire', 'candle'] as con
 export type FireStyle = typeof fireStyles[number]
 
 export interface LastSession {
+  /** Id of its record in the history. */
+  dbId?: number
   patternId: string
   patternName: string
   elapsed: number
   completed: boolean
+  /** When the practice started. */
   timestamp: number
   reflectionRating?: number
+  /** −3 (much worse) … +3 (much better) compared with the start. */
+  change?: number
   note?: string
   gazePoints?: Array<{ x: number; y: number; t: number }>
   viewportWidth?: number
@@ -32,7 +37,6 @@ export interface PatternSettings {
   eyeTrackingEnabled: boolean
   backgroundPattern: BackgroundPatternId
   backgroundRotation: BackgroundRotation
-  sensitivityDismissed: boolean
 }
 
 const DEFAULT_SETTINGS: Omit<PatternSettings, 'sessionDuration'> = {
@@ -45,7 +49,6 @@ const DEFAULT_SETTINGS: Omit<PatternSettings, 'sessionDuration'> = {
   eyeTrackingEnabled: false,
   backgroundPattern: 'mandala',
   backgroundRotation: 'cw',
-  sensitivityDismissed: false,
 }
 
 interface SessionStore {
@@ -80,8 +83,6 @@ interface SessionStore {
   setBackgroundPattern: (v: BackgroundPatternId) => void
   backgroundRotation: BackgroundRotation
   setBackgroundRotation: (v: BackgroundRotation) => void
-  sensitivityDismissed: boolean
-  setSensitivityDismissed: (v: boolean) => void
 
   // Per-pattern settings storage
   patternOverrides: Record<string, Partial<PatternSettings>>
@@ -134,7 +135,6 @@ function loadSettings(
     eyeTrackingEnabled: po.eyeTrackingEnabled ?? DEFAULT_SETTINGS.eyeTrackingEnabled,
     backgroundPattern: po.backgroundPattern ?? pattern.defaultBackground,
     backgroundRotation: po.backgroundRotation ?? pattern.defaultBackgroundRotation,
-    sensitivityDismissed: po.sensitivityDismissed ?? DEFAULT_SETTINGS.sensitivityDismissed,
   }
 }
 
@@ -230,12 +230,6 @@ export const useSessionStore = create<SessionStore>()(
       setBackgroundRotation: (backgroundRotation) => set({
         backgroundRotation,
         ...saveOverride(get, 'backgroundRotation', backgroundRotation),
-      }),
-
-      sensitivityDismissed: false,
-      setSensitivityDismissed: (sensitivityDismissed) => set({
-        sensitivityDismissed,
-        ...saveOverride(get, 'sensitivityDismissed', sensitivityDismissed),
       }),
 
       patternOverrides: {},

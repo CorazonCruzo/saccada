@@ -6,21 +6,25 @@ import { AudioLines, ChevronRight, MoveHorizontal, ScanEye, Camera, Bell, Clock3
 import { allPatterns } from '@/entities/pattern'
 import { useSessionStore } from '@/entities/session'
 import { formatLocalIso, listPendingLaterChecks } from '@/features/lab'
+import { useConsent } from '@/features/safety'
 import { PatternPicker } from '@/widgets/pattern-picker'
 import { getEmdrCopy } from '@/pages/emdr/copy'
 import { useStartSession } from '@/pages/pre-session/useStartSession'
 import { PreSessionDialog } from '@/pages/pre-session/PreSessionPage'
 import { useTranslation } from '@/shared/lib/i18n'
+import { useDocumentMeta } from '@/shared/lib/seo'
 import { practiceDuration } from '@/shared/lib/format'
 import { isAtlantis, isAndroidBuild } from '@/shared/config/edition'
 import { PracticeDial } from './PracticeDial'
 
 export default function HomePage() {
-  const { selectedPattern, fireStyle, selectPattern, sessionDuration, sensitivityDismissed, eyeTrackingEnabled, soundEnabled, bellsOnly } = useSessionStore()
+  const { selectedPattern, fireStyle, selectPattern, sessionDuration, eyeTrackingEnabled, soundEnabled, bellsOnly } = useSessionStore()
   const [params, setParams] = useSearchParams()
   const [dialog, setDialog] = useState<'start' | 'settings' | 'preview' | null>(() => params.has('camera') ? 'settings' : null)
   const { t, tp, locale, showDevanagari } = useTranslation()
   const startSession = useStartSession()
+  useDocumentMeta('home')
+  const { accepted } = useConsent()
   const { copy: emdr, lang: emdrLang } = getEmdrCopy(locale)
   // A tap on the reminder opens this page, so the question has to be visible here.
   const checkWaiting = useLiveQuery(async () => (await listPendingLaterChecks(formatLocalIso(new Date())).catch(() => [])).length > 0, [])
@@ -57,7 +61,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="quick-controls">
-          <button className="start" onClick={() => sensitivityDismissed ? startSession() : setDialog('start')}>
+          <button className="start" onClick={() => accepted ? startSession() : setDialog('start')}>
             {isAtlantis ? (
               <svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" aria-hidden="true">
                 <path d="M2 2L18 11 2 20Z" strokeWidth="1.5" />

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { isWorsening, upsertCheck, type LabCheck, type LabRecord } from '@/core'
 import { formatLocalIso, updateLabRecord } from '@/features/lab'
+import { ChangeScale, DistressScale } from '@/features/safety'
 import { cancelLabReminder } from '@/platform'
 import { Button } from '@/shared/ui/button'
 import type { EmdrCopy } from './copy'
-import { ChangeScale, DistressScale } from './Scale'
 import type { Answers } from './sessionController'
 
 interface LaterCheckCardProps {

@@ -1,15 +1,11 @@
-import { useState } from 'react'
-import { Button } from '@/shared/ui/button'
-import type { EmdrCopy } from './copy'
+import type { SafetyCopy } from './copy'
 import { GroundingList } from './GroundingList'
-import { StepHeading } from './StepHeading'
 
-export function ConsentStep({ copy, onAccept }: { copy: EmdrCopy; onAccept: (age18Confirmed: boolean) => void }) {
-  const [adult, setAdult] = useState(false)
+/** The text itself, without the question. Settings show it on its own. */
+export function ConsentText({ copy }: { copy: SafetyCopy }) {
   const { consent } = copy
   return (
-    <section>
-      <StepHeading>{consent.title}</StepHeading>
+    <>
       <div className="mt-5 space-y-3 text-[15px] leading-relaxed text-text-bright">
         {consent.paragraphs.map(text => <p key={text}>{text}</p>)}
       </div>
@@ -32,12 +28,6 @@ export function ConsentStep({ copy, onAccept }: { copy: EmdrCopy; onAccept: (age
           <p className="text-text-bright">{consent.crisis}</p>
         </div>
       </details>
-
-      <label className="mt-5 flex min-h-12 cursor-pointer items-center gap-3 text-[15px] text-text-bright">
-        <input type="checkbox" className="size-5 shrink-0 accent-turmeric" checked={adult} onChange={event => setAdult(event.target.checked)} />
-        {consent.age}
-      </label>
-      <Button className="mt-3 h-13 w-full text-base" disabled={!adult} onClick={() => onAccept(adult)}>{consent.accept}</Button>
-    </section>
+    </>
   )
 }

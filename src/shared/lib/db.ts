@@ -11,6 +11,8 @@ export interface SessionRecord {
   moodBefore?: number
   moodAfter?: number
   reflectionRating?: number
+  /** −3 (much worse) … +3 (much better) compared with the start. */
+  change?: number
   note?: string
   gazePoints?: Array<{ x: number; y: number; t: number; dotX?: number; dotY?: number }>
   viewportWidth?: number

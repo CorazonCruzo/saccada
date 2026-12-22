@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { setDurationMs, type StimulusParams } from '@/core'
 import type { AudioEngine } from '@/features/audio'
+import { Choices } from '@/features/safety'
 import { isHapticsSupported } from '@/platform'
 import { Button } from '@/shared/ui/button'
 import { Slider } from '@/shared/ui/slider'
 import type { EmdrCopy } from './copy'
-import { Choices } from './Scale'
 import { AMPLITUDE, CYCLE_MS, DOT_SCALE, PASSES, TRAJECTORIES, audioConfigFor, gainFor } from './settings'
 
 const EAR_MS = 1100

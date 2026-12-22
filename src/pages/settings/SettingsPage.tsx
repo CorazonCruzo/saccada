@@ -1,14 +1,17 @@
 import { Check, Moon, Sun, SunMoon } from 'lucide-react'
 import { useTranslation, useLocaleStore, locales, localeNames } from '@/shared/lib/i18n'
+import { useDocumentMeta } from '@/shared/lib/seo'
 import { useThemeStore, type ThemeMode } from '@/shared/lib/theme'
 import { Button } from '@/shared/ui/button'
 import { PageHeading } from '@/shared/ui/page-heading'
+import { PrivacySection } from './PrivacySection'
 
 const themeModes: ThemeMode[] = ['light', 'dark', 'system']
 const themeIcons = { light: Sun, dark: Moon, system: SunMoon }
 
 export default function SettingsPage() {
   const { t } = useTranslation()
+  useDocumentMeta('settings')
   const { locale, setLocale } = useLocaleStore()
   const { mode, setMode } = useThemeStore()
   const languages = new Intl.DisplayNames([locale], { type: 'language' })
@@ -65,6 +68,8 @@ export default function SettingsPage() {
             })}
           </div>
         </section>
+
+        <PrivacySection />
       </div>
     </main>
   )

@@ -1,12 +1,18 @@
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { PageHeading } from '@/shared/ui/page-heading'
 import { useTranslation } from '@/shared/lib/i18n'
+import { useDocumentMeta } from '@/shared/lib/seo'
+import { getResearchCopy } from './copy'
 
 const GITHUB_URL = 'https://github.com/CorazonCruzo/saccada'
 const ISSUES_URL = 'https://github.com/CorazonCruzo/saccada/issues'
 const LINKEDIN_URL = 'https://www.linkedin.com/in/anastasiia-chestnykh-0953922a8/'
 
 export default function AboutPage() {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
+  const { copy: research, lang } = getResearchCopy(locale)
+  useDocumentMeta('about')
 
   return (
     <main className="library-page">
@@ -18,6 +24,22 @@ export default function AboutPage() {
           <Section title={t.about.soundTitle} body={t.about.soundBody} />
           <Section title={t.about.eyeTrackingTitle} body={t.about.eyeTrackingBody} />
           <Section title={t.about.evidenceTitle} body={t.about.evidenceBody} />
+          <section lang={lang}>
+            <h2 className="font-display text-xl font-medium text-gold sm:text-2xl">{research.title}</h2>
+            <p className="mt-3 text-[15px] leading-7 text-text-muted sm:text-base sm:leading-7">{research.intro}</p>
+            <ol className="mt-4 space-y-4 border-l border-border-ornament pl-5 text-[15px] leading-7 sm:text-base sm:leading-7">
+              {research.levels.map(([name, text]) => (
+                <li key={name}>
+                  <strong className="font-semibold text-text-bright">{name}</strong>
+                  <p className="text-text-muted">{text}</p>
+                </li>
+              ))}
+            </ol>
+            <Link to="/emdr" className="mt-5 flex min-h-12 items-center gap-3 border-y border-border-ornament py-2 text-[15px] text-text-bright hover:text-gold">
+              <span className="flex-1">{research.emdrLink}</span>
+              <ChevronRight size={16} className="shrink-0 text-text-dim" />
+            </Link>
+          </section>
           <Section title={t.about.controlsTitle} body={t.about.controlsBody} />
           <Section title={t.about.privacyTitle} body={t.about.privacyBody} />
           {/* Author */}

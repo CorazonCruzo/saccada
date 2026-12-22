@@ -1,5 +1,5 @@
 export {
-  createLabRecord, deleteLabRecord, getLabRecord, listLabRecords, listPendingLaterChecks, loadConsent,
+  createLabRecord, deleteConsent, deleteLabRecord, getLabRecord, listLabRecords, listPendingLaterChecks, loadConsent,
   recoverStaleLabRecords, saveConsent, saveLabRecord, updateLabRecord,
 } from './repository'
 export { formatLocalIso, getTzOffsetMin, laterCheckDate } from './time'

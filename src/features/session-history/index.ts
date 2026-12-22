@@ -1,4 +1,6 @@
 export { computeStats, computeStreak, computeAvgRating, computePreferredTime, computeBestPattern, type SessionStats } from './stats'
 export { useSessionFilters, filterSessions, type PeriodFilter, type DateRange, type SessionFilters } from './useSessionFilters'
 export { buildMonthGrid, prevMonth, nextMonth, isMonthInFuture, computeLongestStreak, colorLevel, toDateKey, type CalendarDay, type MonthGrid } from './activityCalendar'
+export { MIN_SESSION_MS, SessionRecorder, saveSession } from './sessionRecorder'
+export { exportAllJson } from './exportHistory'
 export { groupSessionsByDay, getSessionFocusScore, computeAvgFocusScore, type SessionGroup } from './sessionList'

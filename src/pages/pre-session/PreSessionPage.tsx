@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Bell, ChevronDown, Play, SlidersHorizontal, Square, Volume2, VolumeX, Info, Vibrate, Eye, ScanEye } from 'lucide-react'
 import { PatternInfoDialog } from '@/widgets/pattern-picker'
 import { SessionPlayer } from '@/widgets/session-player'
+import { ConsentStep, acceptConsent, useConsent } from '@/features/safety'
 import { SensitivityNotice } from '@/shared/ui/sensitivity-notice'
 import { useStartSession } from './useStartSession'
 import { useSoundPreview } from './useSoundPreview'
@@ -72,11 +73,12 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
 
   const { t, tp, locale, showDevanagari } = useTranslation()
   const patternT = tp(selectedPattern.id)
-  const [accepted, setAccepted] = useState(() => useSessionStore.getState().sensitivityDismissed)
-  const [step, setStep] = useState<Step>(accepted ? 'settings' : initialStep)
-  const showSettings = step === 'settings'
+  const { accepted } = useConsent()
+  /** What to do once the consent is given; 'settings' does not need it. */
+  const [step, setStep] = useState<Step>(initialStep)
+  const showSettings = accepted || step === 'settings'
   const [infoOpen, setInfoOpen] = useState(false)
-  const [preview, setPreview] = useState(accepted && initialStep === 'preview')
+  const [preview, setPreview] = useState(initialStep === 'preview')
   const sample = useSoundPreview(preview)
   const hasBells = selectedPattern.phases.some(phase => phase.type === 'eyes-closed')
   const [advancedOpen, setAdvancedOpen] = useState(false)
@@ -89,13 +91,24 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
   useLayoutEffect(() => {
     if (sheet.current) sheet.current.scrollTop = 0
     title.current?.focus({ preventScroll: true })
-  }, [step])
+  }, [showSettings])
 
   useLayoutEffect(() => {
     if (!cameraStatus) return
     const retry = sheet.current?.querySelector('.camera-help > button')
     retry?.scrollIntoView?.({ block: 'nearest' })
   }, [cameraStatus])
+
+  function start() {
+    request.current++
+    setCameraLoading(false)
+    sample.stop()
+    void startSession()
+  }
+
+  function handleConsent(adult: boolean) {
+    if (acceptConsent(adult) && step === 'start') start()
+  }
 
   async function handleToggleEyeTracking() {
     const id = ++request.current
@@ -131,8 +144,7 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
           <DialogDescription>{patternT.description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
-          {!showSettings && <SensitivityNotice />}
-          {showSettings && <>
+          {!showSettings ? <ConsentStep onAccept={handleConsent} /> : <>
             {preview && <div className="h-44 overflow-hidden rounded-xl border border-border-ornament">
                 <SessionPlayer pattern={selectedPattern} isPlaying={!infoOpen} speed={speed}
                   soundEnabled={sample.listening} audioEngine={sample.listening ? sample.engine : null}
@@ -153,11 +165,9 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
                 <button className="flex items-center gap-2 text-sm text-teal" aria-expanded={preview}
                   onClick={() => {
                     sample.stop()
+                    setPreview(!preview)
+                    if (!preview) sheet.current?.scrollTo(0, 0)
                     if (!accepted) setStep('preview')
-                    else {
-                      setPreview(!preview)
-                      if (!preview) sheet.current?.scrollTo(0, 0)
-                    }
                   }}>
                   <Eye size={16} />{t.home.preview}
                 </button>
@@ -381,32 +391,16 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
               )}
             </div>
 
+            <SensitivityNotice />
           </>}
         </div>
-        <div className="sheet-footer">
-          {!showSettings && (
-            <Button variant="outline" className="size-12 rounded-full" aria-label={t.sessionSettings.title}
-              onClick={() => { setAccepted(true); setStep('settings') }}><SlidersHorizontal /></Button>
-          )}
-          <Button className="h-12 flex-1 rounded-full" onClick={() => {
-            request.current++
-            setCameraLoading(false)
-            sample.stop()
-            if (step === 'preview') {
-              setAccepted(true)
-              setPreview(true)
-              setStep('settings')
-            } else if (showSettings && !accepted) {
-              setStep('start')
-            } else {
-              void startSession()
-            }
-          }}>
-            {step === 'preview'
-              ? <><Eye />{t.home.preview}</>
-              : <><Play fill="currentColor" />{t.preSession.start} · {practiceDuration(sessionDuration, locale)}</>}
-          </Button>
-        </div>
+        {showSettings && (
+          <div className="sheet-footer">
+            <Button className="h-12 flex-1 rounded-full" onClick={() => accepted ? start() : setStep('start')}>
+              <Play fill="currentColor" />{t.preSession.start} · {practiceDuration(sessionDuration, locale)}
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )

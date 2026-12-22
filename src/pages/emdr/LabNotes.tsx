@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { exportLabRecordsJson, type LabCheck, type LabRecord } from '@/core'
 import { deleteLabRecord, formatLocalIso } from '@/features/lab'
+import { formatChange } from '@/features/safety'
 import { cancelLabReminder, exportJsonFile } from '@/platform'
 import { Button } from '@/shared/ui/button'
 import type { EmdrCopy } from './copy'
-import { formatChange } from './format'
 
 interface LabNotesProps {
   copy: EmdrCopy

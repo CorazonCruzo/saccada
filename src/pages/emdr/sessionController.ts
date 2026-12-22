@@ -5,8 +5,9 @@ import {
   type SetEnding, type SetMetrics, type StimulusParams,
 } from '@/core'
 import {
-  createLabId, createLabRecord, formatLocalIso, getTzOffsetMin, holdLabSession, laterCheckDate, saveConsent, saveLabRecord,
+  createLabId, createLabRecord, formatLocalIso, getTzOffsetMin, holdLabSession, laterCheckDate, saveLabRecord,
 } from '@/features/lab'
+import { storeConsent } from '@/features/safety'
 import { getAppMetadata, scheduleLabReminder } from '@/platform'
 
 /** What the screen measured during a set. The core decides how many passes count and how it ended. */
@@ -57,7 +58,7 @@ export class EmdrController {
   acceptConsent(age18Confirmed: boolean): void {
     const acceptance = createConsentAcceptance(CURRENT_CONSENT_VERSION, formatLocalIso(new Date()), age18Confirmed)
     if (needsConsent(acceptance) || !this.send({ type: 'CONSENT_ACCEPTED' })) return
-    this.write(() => saveConsent(acceptance))
+    this.write(() => storeConsent(acceptance))
   }
 
   /** Null means skipped. The record does not exist yet, it is created with the first set. */

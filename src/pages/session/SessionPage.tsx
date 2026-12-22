@@ -21,6 +21,7 @@ import {
   createAdaptiveSpeedState,
   updateAdaptiveSpeed,
 } from '@/features/eye-tracking'
+import { MIN_SESSION_MS, SessionRecorder } from '@/features/session-history'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
 import { formatTimer } from '@/shared/lib/format'
@@ -31,7 +32,7 @@ import { isDesktop, isMobile, isPortrait } from '@/shared/lib/hints'
 type SessionPhase = 'countdown' | 'active' | 'paused' | 'cooldown'
 
 /** Sessions shorter than this are discarded (not saved) */
-export const MIN_SESSION_DURATION_MS = 1000
+export const MIN_SESSION_DURATION_MS = MIN_SESSION_MS
 
 function toggleFullscreen() {
   if (document.fullscreenElement) {
@@ -85,6 +86,8 @@ export default function SessionPage() {
   useEffect(() => { phaseRef.current = phase }, [phase])
   const lastPhaseIndexRef = useRef(-1)
   const phaseTransitionStateRef = useRef({ lastPhaseType: null as 'movement' | 'fixation' | 'eyes-closed' | null })
+
+  const [recorder] = useState(() => new SessionRecorder())
 
   // Adaptive speed + gaze logging
   const gazeLogRef = useRef(new GazeLog())
@@ -193,16 +196,38 @@ export default function SessionPage() {
     }
   }, [phase, soundEnabled, bellsOnly, audioEngine, volume, selectedPattern.audioConfig, setSessionState])
 
+  // -- The record exists from the first second --
+  useEffect(() => {
+    if (phase !== 'active' || recorder.startedAt) return
+    recorder.start({
+      patternId: selectedPattern.id,
+      patternName: patternTrans.name,
+      elapsed: 0,
+      completed: false,
+      timestamp: Date.now(),
+      speed,
+      visualScale,
+    })
+  }, [phase, recorder, selectedPattern.id, patternTrans.name, speed, visualScale])
+
+  // Left with the browser's back button, without the cooldown.
+  useEffect(() => () => {
+    if (phaseRef.current === 'cooldown') return
+    const running = phaseRef.current === 'active' ? performance.now() - activeStartRef.current : 0
+    recorder.finish({ elapsed: accumulatedRef.current + running })
+  }, [recorder])
+
   // -- Audio pause --
   useEffect(() => {
     if (phase !== 'paused') return
     setSessionState('paused')
 
     accumulatedRef.current += performance.now() - activeStartRef.current
+    recorder.pause(accumulatedRef.current)
     if (soundEnabled) {
       audioEngine.pause()
     }
-  }, [phase, soundEnabled, audioEngine, setSessionState])
+  }, [phase, soundEnabled, audioEngine, setSessionState, recorder])
 
   // -- Elapsed timer --
   useEffect(() => {
@@ -211,6 +236,7 @@ export default function SessionPage() {
     const interval = setInterval(() => {
       const currentElapsed = accumulatedRef.current + (performance.now() - activeStartRef.current)
       setElapsed(currentElapsed)
+      recorder.progress(currentElapsed)
 
       if (sessionDuration > 0 && currentElapsed >= sessionDuration) {
         accumulatedRef.current = currentElapsed
@@ -219,7 +245,7 @@ export default function SessionPage() {
     }, 200)
 
     return () => clearInterval(interval)
-  }, [phase, sessionDuration])
+  }, [phase, sessionDuration, recorder])
 
   // -- Cooldown -> Results --
   useEffect(() => {
@@ -232,6 +258,7 @@ export default function SessionPage() {
 
     // Discard sessions too short to be meaningful (e.g., quit during countdown)
     if (finalElapsed < MIN_SESSION_DURATION_MS) {
+      recorder.finish({ elapsed: finalElapsed })
       const timer = setTimeout(() => {
         setSessionState('idle')
         navigate('/', { replace: true })
@@ -239,29 +266,29 @@ export default function SessionPage() {
       return () => clearTimeout(timer)
     }
 
-    const completed = sessionDuration === 0 || finalElapsed >= sessionDuration
-
     const gazePoints = gazeLogRef.current.getPoints()
+    const result = {
+      patternId: selectedPattern.id,
+      patternName: patternTrans.name,
+      elapsed: Math.round(finalElapsed),
+      completed: sessionDuration === 0 || finalElapsed >= sessionDuration,
+      timestamp: recorder.startedAt,
+      gazePoints: gazePoints.length > 0 ? gazePoints : undefined,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      speed: useSessionStore.getState().speed,
+      visualScale: useSessionStore.getState().visualScale,
+    }
+    recorder.finish(result)
 
     const timer = setTimeout(() => {
-      setLastSession({
-        patternId: selectedPattern.id,
-        patternName: patternTrans.name,
-        elapsed: Math.round(finalElapsed),
-        completed,
-        timestamp: Date.now(),
-        gazePoints: gazePoints.length > 0 ? gazePoints : undefined,
-        viewportWidth: window.innerWidth,
-        viewportHeight: window.innerHeight,
-        speed: useSessionStore.getState().speed,
-        visualScale: useSessionStore.getState().visualScale,
-      })
+      setLastSession({ ...result, dbId: recorder.id })
       setSessionState('reflection')
       navigate('/reflection', { replace: true })
     }, 3000)
 
     return () => clearTimeout(timer)
-  }, [phase, audioEngine, sessionDuration, selectedPattern, patternTrans.name, setLastSession, setSessionState, navigate, eyeTrackingEnabled, sleepTracker])
+  }, [phase, audioEngine, sessionDuration, selectedPattern, patternTrans.name, setLastSession, setSessionState, navigate, eyeTrackingEnabled, sleepTracker, recorder])
 
   // -- HUD auto-hide --
   const resetHud = useCallback(() => {

@@ -1,5 +1,6 @@
 import { LibraryLayout } from './LibraryLayout'
 import { BrowserRouter, HashRouter, Routes, Route } from 'react-router-dom'
+import { ConsentGate } from '@/features/safety'
 import HomePage from '@/pages/home/HomePage'
 import EmdrPage from '@/pages/emdr/EmdrPage'
 import SessionPage from '@/pages/session/SessionPage'
@@ -25,11 +26,11 @@ export function AppRouter() {
           <Route path="/about" element={<AboutPage />} />
         </Route>
         <Route path="/emdr" element={<EmdrPage />} />
-        <Route path="/session" element={<SessionPage />} />
+        <Route path="/session" element={<ConsentGate><SessionPage /></ConsentGate>} />
         <Route path="/reflection" element={<ReflectionPage />} />
         <Route path="/results" element={<ResultsPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
-        <Route path="/calibration" element={<CalibrationPage />} />
+        <Route path="/calibration" element={<ConsentGate><CalibrationPage /></ConsentGate>} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Router>

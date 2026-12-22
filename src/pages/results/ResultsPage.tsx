@@ -1,54 +1,35 @@
 import { useRef, useCallback, useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { isWorsening } from '@/core'
 import { useSessionStore } from '@/entities/session'
 import { patternsById } from '@/entities/pattern'
 import { HeatmapViewer } from '@/widgets/heatmap-viewer'
-import { getSessionFocusScore } from '@/features/session-history/sessionList'
+import { GroundingList, formatChange, getSafetyCopy } from '@/features/safety'
+import { getSessionFocusScore, saveSession } from '@/features/session-history'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
 import { LampFlame } from '@/widgets/pattern-picker'
 import { isAtlantis } from '@/shared/config/edition'
 import { PracticeArt } from '@/shared/ui/ornaments'
 import { formatTimer } from '@/shared/lib/format'
-import { db, type SessionRecord } from '@/shared/lib/db'
-
-/** Minimum elapsed ms for a session to be persisted */
-const MIN_SAVEABLE_ELAPSED_MS = 1000
-
-/** Whether a session is worth saving (not a zero/trivial duration) */
-function shouldSaveSession(session: { elapsed: number } | null): boolean {
-  return session !== null && session.elapsed >= MIN_SAVEABLE_ELAPSED_MS
-}
+import type { SessionRecord } from '@/shared/lib/db'
 
 export default function ResultsPage() {
   const navigate = useNavigate()
   const { lastSession, setLastSession, setSessionState, soundEnabled, bellsOnly } = useSessionStore()
-  const { t, tp, showDevanagari } = useTranslation()
+  const { t, tp, locale, showDevanagari } = useTranslation()
+  const { copy, lang } = getSafetyCopy(locale)
   const heatmapContainerRef = useRef<HTMLDivElement>(null)
   const [gazeMapOpen, setGazeMapOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
   const [noteText, setNoteText] = useState('')
   const savedRef = useRef(false)
 
-  // Save session to Dexie once on mount (skip zero/trivial sessions)
+  // The record exists since the start of the practice. This only fills in what could not be written then.
   useEffect(() => {
-    if (!shouldSaveSession(lastSession) || savedRef.current) return
-    if (!lastSession) return
+    if (!lastSession || savedRef.current) return
     savedRef.current = true
-    db.sessions.add({
-      patternId: lastSession.patternId,
-      patternName: lastSession.patternName,
-      elapsed: lastSession.elapsed,
-      completed: lastSession.completed,
-      timestamp: lastSession.timestamp,
-      reflectionRating: lastSession.reflectionRating,
-      note: lastSession.note,
-      gazePoints: lastSession.gazePoints,
-      viewportWidth: lastSession.viewportWidth,
-      viewportHeight: lastSession.viewportHeight,
-      speed: lastSession.speed,
-      visualScale: lastSession.visualScale,
-    }).catch((err) => console.error('[Saccada] Failed to save session:', err))
+    void saveSession(lastSession)
   }, [lastSession])
 
   const handleExportPng = useCallback(() => {
@@ -82,6 +63,7 @@ export default function ResultsPage() {
 
   const pattern = patternsById[lastSession.patternId]
   const hasGaze = lastSession.gazePoints && lastSession.gazePoints.length > 0
+  const worse = isWorsening(null, null, lastSession.change)
   function handleNewSession() {
     setSessionState('idle')
     navigate('/')
@@ -136,6 +118,12 @@ export default function ResultsPage() {
               <span className="font-heading text-lg font-semibold tabular-nums text-teal">
                 {focusScore}%
               </span>
+            </div>
+          )}
+          {lastSession.change !== undefined && (
+            <div className="border-b border-border-ornament/50 pb-2 text-sm" lang={lang}>
+              <p className="text-text-muted">{copy.changeQuestion}</p>
+              <p className="mt-1 font-semibold text-text-bright">{copy.change[lastSession.change]} ({formatChange(lastSession.change)})</p>
             </div>
           )}
           {lastSession.reflectionRating != null && (
@@ -224,10 +212,7 @@ export default function ResultsPage() {
                 if (text && lastSession) {
                   const updated = { ...lastSession, note: text }
                   setLastSession(updated)
-                  db.sessions
-                    .where('timestamp').equals(lastSession.timestamp)
-                    .modify({ note: text })
-                    .catch(() => {})
+                  void saveSession(updated)
                 }
               }}
               placeholder={t.results.notePlaceholder}
@@ -246,13 +231,25 @@ export default function ResultsPage() {
           )}
         </div>
 
+        {worse && (
+          <div className="mt-8" lang={lang}>
+            <p className="border-l border-lotus pl-4 text-[15px] leading-relaxed text-text-bright">{copy.worse}</p>
+            <details className="mt-4 border-y border-border-ornament py-1">
+              <summary className="flex min-h-11 cursor-pointer items-center text-[15px] text-gold">{copy.grounding.start}</summary>
+              <div className="pb-4"><GroundingList copy={copy} /></div>
+            </details>
+          </div>
+        )}
+
         {/* Actions */}
         <div className="mt-8 flex flex-col gap-3">
-          <Button size="lg" className="min-h-12 h-auto w-full rounded-full font-body font-bold tracking-normal whitespace-normal" onClick={handleRepeat}>
-            {t.results.repeatSession}
-          </Button>
+          {!worse && (
+            <Button size="lg" className="min-h-12 h-auto w-full rounded-full font-body font-bold tracking-normal whitespace-normal" onClick={handleRepeat}>
+              {t.results.repeatSession}
+            </Button>
+          )}
           <Button variant="outline" className="min-h-12 h-auto w-full rounded-full font-body tracking-normal whitespace-normal" onClick={handleNewSession}>
-            {t.results.newSession}
+            {worse ? t.common.goHome : t.results.newSession}
           </Button>
         </div>
       </div>

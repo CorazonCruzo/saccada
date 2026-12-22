@@ -7,7 +7,7 @@ const MANIFEST_PATH = path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'
 const DATA_RULES_PATH = path.join(ROOT, 'android/app/src/main/res/xml/data_extraction_rules.xml')
 
 const MAX_DIST_BYTES = 6 * 1024 * 1024 // 6 MB cap (without 42 MB MediaPipe)
-const FORBIDDEN_FILENAMES = [/\.wasm$/i, /\.task$/i, /^sw\.js$/i, /^workbox-.*\.js$/i, /^registerSW\.js$/i, /mediapipe/i]
+const FORBIDDEN_FILENAMES = [/\.wasm$/i, /\.task$/i, /^sw\.js$/i, /^workbox-.*\.js$/i, /^registerSW\.js$/i, /mediapipe/i, /^robots\.txt$/i, /^sitemap\.xml$/i]
 const FORBIDDEN_URLS = [
   'cdn.jsdelivr.net',
   'storage.googleapis.com',

@@ -1,6 +1,6 @@
-import type { EmdrCopy } from './copy'
+import type { SafetyCopy } from './copy'
 
-export function GroundingList({ copy }: { copy: EmdrCopy }) {
+export function GroundingList({ copy }: { copy: SafetyCopy }) {
   return (
     <ol className="space-y-3">
       {copy.grounding.steps.map(([count, text]) => (

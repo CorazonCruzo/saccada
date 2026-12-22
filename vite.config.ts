@@ -1,5 +1,5 @@
 /// <reference types="vitest" />
-import { defineConfig, type Plugin } from 'vitest/config'
+import { configDefaults, defineConfig, type Plugin } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -93,7 +93,7 @@ export default defineConfig(({ mode }) => {
           // Only cache the artwork used in this edition. Standalone studies
           // must also open when the installed app controls the preview origin.
           globIgnores: ['mediapipe/**/*', atlantis ? '**/dial-*.webp' : '**/hall-*.webp'],
-          navigateFallbackDenylist: [/^\/(Saccada|Fire|Patterns|Wordmark)\.html(?:\?|$)/, /^\/screens\//],
+          navigateFallbackDenylist: [/^\/(Saccada|Fire|Patterns|Wordmark)\.html(?:\?|$)/, /^\/screens\//, /^\/(robots\.txt|sitemap\.xml)$/],
         },
       }),
     ],
@@ -109,6 +109,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      // The portal is a separate program with its own runner: npm run test:portal.
+      exclude: [...configDefaults.exclude, 'research-portal/**'],
     },
   }
 })

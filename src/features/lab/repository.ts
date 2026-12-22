@@ -15,6 +15,10 @@ export async function saveConsent(acceptance: ConsentAcceptance, database = db):
   await database.consent.put({ key: 'experimental', acceptance })
 }
 
+export async function deleteConsent(database = db): Promise<void> {
+  await database.consent.delete('experimental')
+}
+
 /** Fails if the id is taken: a new record must never replace an old one. */
 export async function createLabRecord(record: LabRecord, database = db): Promise<void> {
   await database.labRecords.add(record)

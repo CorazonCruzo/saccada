@@ -7,12 +7,14 @@ import { PracticeArt } from '@/shared/ui/ornaments'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type SessionRecord } from '@/shared/lib/db'
 import { patternsById } from '@/entities/pattern'
-import { computeStats, computeStreak, useSessionFilters, buildMonthGrid, prevMonth, nextMonth, isMonthInFuture, computeLongestStreak, colorLevel, type PeriodFilter, type CalendarDay, type MonthGrid } from '@/features/session-history'
+import { formatChange, getSafetyCopy } from '@/features/safety'
+import { MIN_SESSION_MS, computeStats, computeStreak, useSessionFilters, buildMonthGrid, prevMonth, nextMonth, isMonthInFuture, computeLongestStreak, colorLevel, type PeriodFilter, type CalendarDay, type MonthGrid } from '@/features/session-history'
 import { useWeeklyGoalStore, getWeeklyProgress, getISOWeekStart, getWeeklyGoalStreak } from '@/features/weekly-goal'
 import { GoalProgressBar, GoalSettingDialog } from '@/widgets/weekly-goal-widget'
 import { groupSessionsByDay, getSessionFocusScore, computeAvgFocusScore } from '@/features/session-history/sessionList'
 import { reconstructDotPositions } from '@/shared/lib/math'
 import { useTranslation } from '@/shared/lib/i18n'
+import { useDocumentMeta } from '@/shared/lib/seo'
 import { formatTimer } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
@@ -20,6 +22,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 export default function HistoryPage() {
   const { t, tp, locale, showDevanagari } = useTranslation()
   const { copy: emdr, lang: emdrLang } = getEmdrCopy(locale)
+  useDocumentMeta('history')
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
   const [showMore, setShowMore] = useState(false)
@@ -35,7 +38,8 @@ export default function HistoryPage() {
   }, [])
 
   const sessions = useLiveQuery(
-    () => db.sessions.orderBy('timestamp').reverse().toArray(),
+    // A practice that was closed in its first second is not worth showing.
+    () => db.sessions.orderBy('timestamp').reverse().filter(session => session.elapsed >= MIN_SESSION_MS).toArray(),
     [],
   )
 
@@ -600,6 +604,7 @@ function SessionCard({
   tp: (id: string) => { name: string } | undefined
   showDevanagari: boolean
 }) {
+  const { copy, lang } = getSafetyCopy(useTranslation().locale)
   const pattern = patternsById[session.patternId]
   const focusScore = useMemo(() => getSessionFocusScore(session, pattern), [session, pattern])
   const hasGaze = session.gazePoints && session.gazePoints.length > 0
@@ -694,6 +699,10 @@ function SessionCard({
           )}
         </span>
       </div>
+
+      {session.change !== undefined && (
+        <p lang={lang} className="mt-1 text-xs text-text-muted">{copy.change[session.change]} ({formatChange(session.change)})</p>
+      )}
 
       {/* Collapsed: show truncated note */}
       {!isExpanded && session.note && (
