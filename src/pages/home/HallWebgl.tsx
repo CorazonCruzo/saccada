@@ -140,22 +140,21 @@ float waterHeight(vec2 wp, vec2 screenUv, float t) {
   float n = (fbm(vec2(wp.x * 1.15, wp.y * 2.1 - t * 0.42)) - 0.5) * 0.48;
   float h = w1 + w2 + w3 + n;
 
-  // Interactive silky water swells ("подмахнули руками") projected gently on the 3D water plane
+  // Interactive silky water swells ("подмахнули руками") — broad, organic, clearly visible refraction
   for (int i = 0; i < 6; i++) {
     vec4 rp = uRipples[i];
     if (rp.w <= 0.001) continue;
     float age = t - rp.z;
-    if (age < 0.0 || age > 6.5) continue;
-    // Foreshorten Y so swells lie naturally flat on the 3D water plane
+    if (age < 0.0 || age > 6.0) continue;
     vec2 diff = screenUv - rp.xy;
     diff.x *= uRes.x / max(1.0, uRes.y);
-    diff.y *= 4.1;
+    diff.y *= 3.9;
     float dist = length(diff);
-    float radius = age * 0.21;
-    float attack = smoothstep(0.0, 0.52, age);
-    float decay = exp(-age * 0.56);
-    float packet = exp(-pow((dist - radius) * 5.2, 2.0));
-    h += sin((dist - radius) * 16.5) * packet * attack * decay * rp.w * 0.46;
+    float radius = age * 0.27;
+    float attack = smoothstep(0.0, 0.36, age);
+    float decay = exp(-age * 0.58);
+    float packet = exp(-pow((dist - radius) * 5.8, 2.0));
+    h += sin((dist - radius) * 20.0) * packet * attack * decay * rp.w * 0.82;
   }
   return h;
 }
@@ -179,19 +178,19 @@ void main() {
   float portalZoom = 1.0 + uPortal * 0.34;
   uv = portalCenter + (uv - portalCenter) / portalZoom;
 
-  // Calm natural head-turn depth parallax (like floating chest-deep in temple water and looking around)
-  float floatBreath = sin(uTime * 0.42) * 0.0024;
-  vec2 camShift = vec2(uParallax.x * 0.024, uParallax.y * 0.0065 + floatBreath);
+  // Unmistakable yet silky 3D corridor look-around (floating in water, level horizon, no vertical wobble)
+  float floatBreath = sin(uTime * 0.48) * 0.0034;
+  vec2 camShift = vec2(uParallax.x * 0.048, uParallax.y * 0.014 + floatBreath);
   vec2 pUv = uv;
   for (int i = 0; i < 3; i++) {
     float d = hallDepth(pUv);
     pUv = uv + camShift * (d - 0.35);
   }
   // Subtle edge inset so parallax never exposes texture border clamping
-  pUv = (pUv - 0.5) * 0.968 + 0.5;
+  pUv = (pUv - 0.5) * 0.948 + 0.5;
 
-  // Water seeks gravitational level: rock-steady horizon with ultra-gentle breathing float
-  float horizonY = HORIZON + floatBreath * 0.7;
+  // Water keeps a steady gravitational level with gentle buoyant float
+  float horizonY = HORIZON + floatBreath * 0.65;
   float waterMask = smoothstep(horizonY - 0.008, horizonY + 0.014, pUv.y);
 
   // ── 1. Upper Temple Monoliths + Living Carved Energy Veins ──────────────
@@ -204,19 +203,14 @@ void main() {
   float veinMaskDawn = smoothstep(0.16, 0.34, warmDelta) * smoothstep(0.68, 0.95, wallCol.r);
   float veinMask = mix(veinMaskDark, veinMaskDawn, uDaylight) * smoothstep(0.16, 0.36, abs(pUv.x - 0.5));
 
-  // Subtle architectural restraint: tone down raw bright gold wall streaks in dark mode
-  // so the monoliths read as wet brutalist stone in twilight mist, not glowing game art.
-  float sideTame = smoothstep(0.24, 0.48, abs(pUv.x - 0.5)) * (1.0 - waterMask) * (1.0 - uDaylight);
-  wallCol = mix(wallCol, wallCol * vec3(0.76, 0.82, 0.88), veinMask * sideTame * 0.42);
-
-  // Living energy tide travelling quietly along the carved monolith circuits
+  // Living energy tide travelling along the carved monolith circuits
   float sideSign = pUv.x < 0.5 ? -1.0 : 1.0;
   float verticalWave = 0.5 + 0.5 * sin(pUv.y * 12.0 + uTime * 1.15 - abs(pUv.x - 0.5) * 6.0);
   float bilateralWave = 0.5 + 0.5 * sin(uTime * 1.65 + sideSign * 1.5707963);
   float energyPulse = mix(verticalWave, bilateralWave, uBilateral);
   float sparkBand = pow(0.5 + 0.5 * sin(pUv.y * 22.0 + uTime * 2.1 * (1.0 - 0.35 * uBilateral)), 6.0);
   vec3 veinTint = mix(uPrimary, uSecondary, 0.35 + 0.45 * uBilateral);
-  float veinBoost = (0.14 + 0.44 * energyPulse + 0.28 * sparkBand) * mix(0.46, 0.26, uDaylight);
+  float veinBoost = (0.28 + 0.68 * energyPulse + 0.45 * sparkBand) * mix(0.68, 0.34, uDaylight);
   wallCol += veinMask * veinTint * veinBoost * (1.0 - waterMask);
 
   // ── 2. Real 3D Perspective Liquid Water Floor ───────────────────────────
@@ -289,8 +283,8 @@ void main() {
 
   // Breathing reactive aura cast onto the temple vault behind the astrolabe
   float breathe = 0.88 + 0.12 * sin(uTime * 0.75);
-  float aura = exp(-orbDist * orbDist * 5.2) * breathe;
-  col += mix(uPrimary, uSecondary, smoothstep(0.12, 0.55, orbDist)) * aura * mix(0.24, 0.16, uDaylight);
+  float aura = exp(-orbDist * orbDist * 4.8) * breathe;
+  col += mix(uPrimary, uSecondary, smoothstep(0.12, 0.55, orbDist)) * aura * mix(0.32, 0.18, uDaylight);
 
   // Smooth volumetric god rays fanning down from the upper sanctuary skylight
   vec2 skyOrigin = vec2(0.5 - uParallax.x * 0.03, -0.18);
@@ -336,9 +330,9 @@ void main() {
   vec3 lightCanvas = vec3(0.961, 0.945, 0.910); // #f5f1e8
   vec3 canvasCol = mix(darkCanvas, lightCanvas, uDaylight);
 
-  // Subtle side atmospheric vignette & cinema micro-grain for editorial photographic depth
-  float sideVignette = smoothstep(0.32, 0.56, abs(vUv.x - 0.5)) * (1.0 - smoothstep(0.62, 0.96, vUv.y));
-  col = mix(col, canvasCol, sideVignette * mix(0.36, 0.14, uDaylight));
+  // Gentle far-edge depth framing (leaves the hall luminous while framing the sides cleanly)
+  float sideVignette = smoothstep(0.42, 0.58, abs(vUv.x - 0.5)) * (1.0 - smoothstep(0.62, 0.96, vUv.y));
+  col = mix(col, canvasCol, sideVignette * mix(0.18, 0.08, uDaylight));
 
   float topShade = smoothstep(0.22, 0.0, vUv.y);
   col = mix(col, mix(vec3(0.02, 0.039, 0.051), vec3(1.0, 0.953, 0.871), uDaylight), topShade * 0.78);
@@ -568,8 +562,9 @@ export function HallWebgl({
     let resFactor = 1.0
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25) * resFactor
-      const scale = rect.width * dpr > 1280 ? 1280 / Math.max(1, rect.width) : dpr
+      // Cap backing width at 1024px: visually identical on soft water/stone while cutting GPU load 2x
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.1) * resFactor
+      const scale = rect.width * dpr > 1024 ? 1024 / Math.max(1, rect.width) : dpr
       width = Math.max(1, Math.round(rect.width * scale))
       height = Math.max(1, Math.round(rect.height * scale))
       if (canvas.width !== width || canvas.height !== height) {
@@ -591,25 +586,25 @@ export function HallWebgl({
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       const now = performance.now()
-      if (now - lastTrailAt < 380) return
-      if (Math.hypot(e.clientX - lastTrailX, e.clientY - lastTrailY) < 28) return
+      if (now - lastTrailAt < 300) return
+      if (Math.hypot(e.clientX - lastTrailX, e.clientY - lastTrailY) < 22) return
       const rect = canvas.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       const nx = (e.clientX - rect.left) / rect.width
       const ny = (e.clientY - rect.top) / rect.height
-      if (nx < 0 || nx > 1 || ny < 0.60 || ny > 1) return
+      if (nx < 0 || nx > 1 || ny < 0.58 || ny > 1) return
       lastTrailAt = now
       lastTrailX = e.clientX
       lastTrailY = e.clientY
-      pushRipple(nx, Math.max(0.64, ny), 0.38)
+      pushRipple(nx, Math.max(0.63, ny), 0.58)
     }
     const onPointerDown = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       const nx = (e.clientX - rect.left) / rect.width
       const ny = (e.clientY - rect.top) / rect.height
-      if (nx < 0 || nx > 1 || ny < 0.45 || ny > 1) return
-      pushRipple(nx, Math.max(0.64, ny), 0.68)
+      if (nx < 0 || nx > 1 || ny < 0.40 || ny > 1) return
+      pushRipple(nx, Math.max(0.63, ny), 0.92)
     }
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('pointerdown', onPointerDown, { passive: true })
@@ -640,19 +635,22 @@ export function HallWebgl({
       const dt = Math.min(0.1, Math.max(0.001, rawMs / 1000))
       prev = now
 
-      // Ignore tab-switch spikes; sample real continuous frame pacing after 1.5s warmup
-      if (now - start > 1500 && rawMs > 4 && rawMs < 180) {
+      // Only degrade on genuine prolonged struggle (< 22 fps), never on healthy 30-50 fps laptops!
+      if (now - start > 2400 && rawMs > 4 && rawMs < 220) {
         sampleFrames++
         sampleMs += rawMs
-        if (sampleFrames >= 30) {
+        if (sampleFrames >= 36) {
           const avgMs = sampleMs / sampleFrames
           sampleFrames = 0
           sampleMs = 0
-          if (avgMs > 26) {
-            if (resFactor > 0.7) {
-              resFactor = 0.65
+          if (avgMs > 44) {
+            if (resFactor > 0.75) {
+              resFactor = 0.7
               resize()
-            } else if (++slowStrikes >= 2) {
+            } else if (resFactor > 0.58) {
+              resFactor = 0.55
+              resize()
+            } else if (avgMs > 62 && ++slowStrikes >= 3) {
               degradeCbRef.current?.()
               return
             }

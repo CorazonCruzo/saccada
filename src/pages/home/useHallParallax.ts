@@ -23,9 +23,9 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
     let prevNow = 0
     let raf = 0
 
-    // Critically damped second-order spring (zeta = 1.0): slow, weighty water inertia
-    // with zero sudden yank on frame 1 and zero wobble/overshoot.
-    const omega = 2.35
+    // Critically damped second-order spring (zeta = 1.0): responsive, silky aquatic
+    // inertia — zero frame-1 yank, zero selfie-stick wobble, unmistakable 3D look-around.
+    const omega = 4.6
 
     const tick = (now: number) => {
       const dt = prevNow ? Math.min(0.05, Math.max(0.004, (now - prevNow) / 1000)) : 1 / 60
@@ -74,9 +74,9 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
       const h = window.innerHeight || 1
       const rawX = (e.clientX / w) * 2 - 1
       const rawY = (e.clientY / h) * 2 - 1
-      // Soft S-curve gaze compression; keep vertical pitch very quiet so horizon stays serene
-      targetX = Math.tanh(rawX * 0.85)
-      targetY = Math.tanh(rawY * 0.6) * 0.42
+      // Soft S-curve gaze compression; wide calm horizontal look-around, gentle vertical pitch
+      targetX = Math.tanh(rawX * 1.05)
+      targetY = Math.tanh(rawY * 0.7) * 0.48
       schedule()
     }
 

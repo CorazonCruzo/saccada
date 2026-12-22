@@ -49,8 +49,8 @@ function useQuietDial(paused: boolean) {
         frames++
       }
       last = now
-      if (total < 1600) id = requestAnimationFrame(sample)
-      else if (frames * 1000 < 45 * total) setQuiet(true)
+      if (total < 2400) id = requestAnimationFrame(sample)
+      else if (frames * 1000 < 22 * total) setQuiet(true)
     }
     let id = requestAnimationFrame(sample)
     return () => cancelAnimationFrame(id)
@@ -66,7 +66,7 @@ export function PracticeDial({ index, paused, entering = false, onPreview, onHal
   const [webglReady, setWebglReady] = useState(false)
   const [degraded, setDegraded] = useState(false)
   const allowRichHall = isAtlantis && shouldEnableWebglHall() && !degraded
-  useHallParallax(dialRef, allowRichHall && !paused && !quiet)
+  useHallParallax(dialRef, isAtlantis && shouldEnableWebglHall() && !paused && !quiet)
   const count = allPatterns.length
   const prev = allPatterns[(index + count - 1) % count]
   const next = allPatterns[(index + 1) % count]

@@ -439,7 +439,7 @@
 }
 .instrument .gaze-path {
   width: 68%; height: 68%; pointer-events: none;
-  transform: translate3d(calc(var(--px, 0) * 3px), calc(var(--py, 0) * 1.5px), 0);
+  transform: translate3d(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 2.5px), 0);
 }
 [data-fire] .gaze-path { width: 100%; height: 100%; }
 .quick-practice:not([data-motion=fixation]) .mandala { opacity: .82; }
@@ -452,7 +452,7 @@
   height: var(--size);
   inset: 50% auto auto 50%;
   translate: -50% -50%;
-  transform: perspective(1100px) rotateY(calc(var(--px, 0) * 3.8deg)) rotateX(calc(var(--py, 0) * -2deg));
+  transform: perspective(960px) rotateY(calc(var(--px, 0) * 8deg)) rotateX(calc(var(--py, 0) * -4.2deg));
   transform-style: preserve-3d;
   background: radial-gradient(closest-side, #061018ac 29%, #0714174f 62%, transparent 96%);
 }
@@ -466,11 +466,11 @@
 }
 .armillary::after, .instrument .armillary::after {
   inset: 27%;
-  background: radial-gradient(ellipse at 50% 0%, #d0ffe232, transparent 57%),
-              radial-gradient(ellipse 54% 15% at 50% 98%, color-mix(in srgb, var(--glow, #ffdb90) 52%, transparent), transparent);
-  box-shadow: inset 0 0 14px #ebb76126, 0 0 32px #e9c77c21;
+  background: radial-gradient(ellipse at 50% 0%, #d0ffe246, transparent 58%),
+              radial-gradient(ellipse 58% 18% at 50% 98%, color-mix(in srgb, var(--glow, #ffdb90) 68%, transparent), transparent);
+  box-shadow: inset 0 0 18px #ebb7613d, 0 0 42px #e9c77c34;
 }
-.armillary .current { stroke: #b6ffed; filter: drop-shadow(0 0 4px #5fffea); }
+.armillary .current { stroke: #d4fff5; filter: drop-shadow(0 0 5px #6effea) drop-shadow(0 0 14px #5fffeaa6); }
 
 .armillary .orbits { transform-origin: center; }
 .instrument .armature { transform: rotate(var(--drag, 0deg)); transition: transform .75s cubic-bezier(.16,1,.28,1); }
