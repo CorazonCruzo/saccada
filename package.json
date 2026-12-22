@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:portable": "node scripts/build-portable.mjs",
+    "build:android": "tsc -b && vite build --mode android",
+    "verify:android": "node scripts/verify-android-build.mjs",
     "typecheck:core": "tsc -p tsconfig.core.json",
     "test": "vitest run",
     "lint": "eslint .",
@@ -15,6 +17,15 @@
     "postinstall": "node scripts/copy-mediapipe.js"
   },
   "dependencies": {
+    "@capacitor-community/keep-awake": "^9.0.0",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/screen-orientation": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3",
     "@fontsource-variable/cormorant-garamond": "^5.3.1",
     "@fontsource-variable/jura": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
@@ -34,6 +45,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@eslint/js": "^9.39.1",
     "@tailwindcss/vite": "^4.1.0",
     "@testing-library/jest-dom": "^6.9.1",

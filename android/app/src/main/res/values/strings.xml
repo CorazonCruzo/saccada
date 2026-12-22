@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Saccada</string>
+    <string name="title_activity_main">Saccada</string>
+    <string name="package_name">com.corazoncruzo.saccada</string>
+    <string name="custom_url_scheme">com.corazoncruzo.saccada</string>
+</resources>

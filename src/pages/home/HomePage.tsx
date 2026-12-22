@@ -9,7 +9,7 @@ import { useStartSession } from '@/pages/pre-session/useStartSession'
 import { PreSessionDialog } from '@/pages/pre-session/PreSessionPage'
 import { useTranslation } from '@/shared/lib/i18n'
 import { practiceDuration } from '@/shared/lib/format'
-import { isAtlantis } from '@/shared/config/edition'
+import { isAtlantis, isAndroidBuild } from '@/shared/config/edition'
 import { PracticeDial } from './PracticeDial'
 
 export default function HomePage() {
@@ -69,7 +69,7 @@ export default function HomePage() {
             ) : <SlidersHorizontal size={20} />}
           </button>
         </div>
-        {isAtlantis && (
+        {isAtlantis && !isAndroidBuild && (
           <Link to="/onboarding?gaze" className="gaze-invite">
             <ScanEye size={19} />
             {t.gaze.link}

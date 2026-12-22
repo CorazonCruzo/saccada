@@ -1,5 +1,6 @@
 import { FireSelector } from '@/features/animation'
-import { isAtlantis } from '@/shared/config/edition'
+import { isAtlantis, isAndroidBuild } from '@/shared/config/edition'
+import { isHapticsSupported } from '@/platform'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Bell, ChevronDown, Play, SlidersHorizontal, Square, Volume2, VolumeX, Info, Vibrate, Eye, ScanEye } from 'lucide-react'
 import { PatternInfoDialog } from '@/widgets/pattern-picker'
@@ -164,6 +165,7 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
               <PatternInfoDialog pattern={selectedPattern} open={infoOpen} onOpenChange={setInfoOpen} />
             </section>
 
+            {!isAndroidBuild && (
             <section className="camera-setup">
               <button type="button" className="camera-toggle" role="switch" aria-checked={eyeTrackingEnabled}
                 onClick={handleToggleEyeTracking}>
@@ -186,6 +188,7 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
               )}
               {cameraStatus && <CameraHelp issue={cameraStatus} retry={handleToggleEyeTracking} />}
             </section>
+            )}
 
             {/* Duration */}
             <div>
@@ -368,7 +371,7 @@ export function PreSessionDialog({ onOpenChange, initialStep }: PreSessionDialog
                     )}
                   </div>
 
-                  {'vibrate' in navigator && (
+                  {isHapticsSupported() && (
                     <ToggleRow label={t.sessionSettings.haptic} icon={<Vibrate size={18} />} active={hapticEnabled} onToggle={toggleHaptic} />
                   )}
 

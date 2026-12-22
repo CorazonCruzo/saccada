@@ -7,7 +7,14 @@ import { useSessionStore } from '@/entities/session'
 import { SessionPlayer } from '@/widgets/session-player'
 import { PatternInfoDialog } from '@/widgets/pattern-picker'
 import { useAudio, detectPhaseTransition } from '@/features/audio'
-import { pulseEyesClose, pulseEyesOpen } from '@/features/haptics'
+import {
+  acquireKeepAwake,
+  enterPracticeDisplay,
+  exitPracticeDisplay,
+  subscribeBackground,
+  triggerEyesCloseHaptic,
+  triggerEyesOpenHaptic,
+} from '@/platform'
 import {
   useEyeTracking, CameraHelp, cameraIssue, type CameraIssue,
   GazeLog,
@@ -152,17 +159,18 @@ export default function SessionPage() {
   // An interrupted session stays paused until the user explicitly resumes it.
   useEffect(() => {
     if (phase !== 'active') return
-    function onVisibilityChange() {
-      if (document.hidden) setPhase('paused')
-    }
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    onVisibilityChange()
-    const lock = navigator.wakeLock?.request('screen').catch(() => null)
+    const pauseNow = () => setPhase('paused')
+    const unsubscribeBg = subscribeBackground(pauseNow)
+    if (document.hidden) queueMicrotask(pauseNow)
+    const releaseWake = acquireKeepAwake()
+    const wantsLandscape = selectedPattern.trajectory === 'horizontal' || selectedPattern.trajectory === 'diagonal'
+    void enterPracticeDisplay(wantsLandscape)
     return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      void lock?.then(sentinel => sentinel?.release()).catch(() => {})
+      unsubscribeBg()
+      releaseWake()
+      void exitPracticeDisplay()
     }
-  }, [phase])
+  }, [phase, selectedPattern.trajectory])
 
   // -- Audio start when entering active --
   useEffect(() => {
@@ -387,8 +395,8 @@ export default function SessionPage() {
       audioEngine.strikePhaseTransition(signal)
     }
     if (signal && hapticEnabled) {
-      if (signal === 'close') pulseEyesClose()
-      else pulseEyesOpen()
+      if (signal === 'close') triggerEyesCloseHaptic()
+      else triggerEyesOpenHaptic()
     }
   }, [guidedMode, patternTrans, soundEnabled, hapticEnabled, audioEngine])
 
