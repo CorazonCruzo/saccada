@@ -1,10 +1,13 @@
 import { FireSelector } from '@/features/animation'
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AudioLines, ChevronRight, ScanEye, Camera, Bell, Clock3, Headphones, Play, SlidersHorizontal, VolumeX } from 'lucide-react'
+import { AudioLines, ChevronRight, MoveHorizontal, ScanEye, Camera, Bell, Clock3, Headphones, Play, SlidersHorizontal, VolumeX } from 'lucide-react'
 import { allPatterns } from '@/entities/pattern'
 import { useSessionStore } from '@/entities/session'
+import { formatLocalIso, listPendingLaterChecks } from '@/features/lab'
 import { PatternPicker } from '@/widgets/pattern-picker'
+import { getEmdrCopy } from '@/pages/emdr/copy'
 import { useStartSession } from '@/pages/pre-session/useStartSession'
 import { PreSessionDialog } from '@/pages/pre-session/PreSessionPage'
 import { useTranslation } from '@/shared/lib/i18n'
@@ -18,6 +21,9 @@ export default function HomePage() {
   const [dialog, setDialog] = useState<'start' | 'settings' | 'preview' | null>(() => params.has('camera') ? 'settings' : null)
   const { t, tp, locale, showDevanagari } = useTranslation()
   const startSession = useStartSession()
+  const { copy: emdr, lang: emdrLang } = getEmdrCopy(locale)
+  // A tap on the reminder opens this page, so the question has to be visible here.
+  const checkWaiting = useLiveQuery(async () => (await listPendingLaterChecks(formatLocalIso(new Date())).catch(() => [])).length > 0, [])
   const pattern = tp(selectedPattern.id)
   const sanskrit = showDevanagari && selectedPattern.nameDevanagari && (
     <span lang="sa" className="font-devanagari">{selectedPattern.nameDevanagari}</span>
@@ -68,6 +74,11 @@ export default function HomePage() {
               </svg>
             ) : <SlidersHorizontal size={20} />}
           </button>
+          <Link to="/emdr" className="emdr-entry" lang={emdrLang}>
+            <MoveHorizontal size={19} />
+            <span><strong>{emdr.homeTitle}</strong> · {emdr.homeDetail}{checkWaiting && <em>{emdr.checkWaiting}</em>}</span>
+            <ChevronRight size={15} />
+          </Link>
         </div>
         {isAtlantis && !isAndroidBuild && (
           <Link to="/onboarding?gaze" className="gaze-invite">

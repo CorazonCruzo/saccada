@@ -124,6 +124,25 @@
 .quick-meta svg { width: 17px; height: 17px; color: var(--metal); stroke-width: 1.6; }
 .quick-controls { z-index: 1; align-self: start; padding-block: 32px 26px; gap: 13px; }
 .quick-controls button { justify-content: center; min-height: 52px; border-radius: 6px; }
+.quick-controls { flex-wrap: wrap; }
+.emdr-entry {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: inherit;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.emdr-entry strong { font-weight: 650; color: var(--ink); }
+.emdr-entry em { display: block; font-style: normal; color: var(--metal); }
+.emdr-entry svg { flex: none; color: var(--metal); }
+.emdr-entry:hover, .emdr-entry:hover strong { color: var(--metal); }
+@media (max-width: 360px) {
+  .emdr-entry { font-size: 13px; }
+  .emdr-entry svg:first-child { display: none; }
+}
 .tune { width: 52px; flex: none; border: 1px solid color-mix(in srgb, var(--muted) 46%, transparent); color: var(--ink); }
 .tune:hover { background: var(--panel); border-color: var(--metal); }
 .tune svg { stroke-width: 1.5; }

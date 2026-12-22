@@ -10,7 +10,7 @@ export interface StimulusParams {
   cycleDurationMs: number
   /** Share of the available half-width (or half-height), 0..1. */
   amplitude: number
-  /** Multiplies the amplitude. The result never exceeds the available area. */
+  /** Size of the dot, 1 is normal. It does not change the swing. */
   visualScale: number
   soundEnabled: boolean
   hapticEnabled: boolean

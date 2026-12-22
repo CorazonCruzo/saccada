@@ -42,9 +42,7 @@ export function evaluateStimulus(elapsedMs: number, params: MotionParams): Stimu
   const passIndex = Math.min(completedPasses, passesPerSet - 1)
   const phaseInCycle = progress - passIndex
 
-  // Limit the whole swing. Limiting single samples would hold the dot at the edge.
-  const reach = Math.min(1, params.amplitude * params.visualScale)
-  const swing = isComplete ? 0 : Math.sin(phaseInCycle * Math.PI * 2) * reach
+  const swing = isComplete ? 0 : Math.sin(phaseInCycle * Math.PI * 2) * params.amplitude
   const xNorm = trajectory === 'vertical' ? 0 : swing
   // The diagonal runs from the bottom left to the top right.
   const yNorm = trajectory === 'vertical' ? swing : trajectory === 'diagonal' ? 0 - swing : 0

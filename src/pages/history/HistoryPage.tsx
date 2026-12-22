@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { PageHeading } from '@/shared/ui/page-heading'
 import { Link } from 'react-router-dom'
+import { ChevronRight, NotebookPen } from 'lucide-react'
+import { getEmdrCopy } from '@/pages/emdr/copy'
 import { PracticeArt } from '@/shared/ui/ornaments'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type SessionRecord } from '@/shared/lib/db'
@@ -17,6 +19,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
 export default function HistoryPage() {
   const { t, tp, locale, showDevanagari } = useTranslation()
+  const { copy: emdr, lang: emdrLang } = getEmdrCopy(locale)
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
   const [showMore, setShowMore] = useState(false)
@@ -81,6 +84,12 @@ export default function HistoryPage() {
     <main className="library-page">
       <div className="mx-auto w-full max-w-lg">
         <PageHeading title={t.history.title} />
+        <Link to="/emdr?tab=notes" lang={emdrLang}
+          className="mt-4 flex min-h-12 items-center gap-3 border-y border-border-ornament py-2 text-[15px] text-text-bright hover:text-gold">
+          <NotebookPen size={18} className="shrink-0 text-gold" />
+          <span className="flex-1">{emdr.historyLink}</span>
+          <ChevronRight size={16} className="shrink-0 text-text-dim" />
+        </Link>
 
         {/* Filters (only if there are any sessions) */}
         {sessions.length > 0 && (

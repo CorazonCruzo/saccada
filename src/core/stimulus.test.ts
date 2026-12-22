@@ -78,12 +78,11 @@ describe('evaluateStimulus', () => {
     expect([-2, -1, -0.5, 0, 0.5, 1, 2].map(panForX)).toEqual([-1, -1, -0.5, 0, 0.5, 1, 1])
   })
 
-  it('fits a large scale into the area without holding the dot at the edge', () => {
-    const wide = { ...params, visualScale: 3 }
-    const xs = Array.from({ length: 1400 }, (_, ms) => evaluateStimulus(ms, wide).xNorm)
-    expect(Math.max(...xs)).toBeCloseTo(1, 5)
-    expect(xs.filter(x => x > 0.9999).length).toBeLessThan(10)
-    expect(evaluateStimulus(350, { ...params, visualScale: 0.4 }).xNorm).toBeCloseTo(0.3, 10)
+  it('the size of the dot does not change its path', () => {
+    for (const visualScale of [0.3, 1, 3]) {
+      expect(evaluateStimulus(350, { ...params, visualScale }).xNorm).toBeCloseTo(0.75, 10)
+    }
+    expect(evaluateStimulus(350, { ...params, amplitude: 1, visualScale: 3 }).xNorm).toBeCloseTo(1, 10)
   })
 
   it.each([

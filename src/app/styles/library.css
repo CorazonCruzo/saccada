@@ -23,6 +23,8 @@
   transition: color .18s, background-color .18s, border-color .18s, box-shadow .2s;
 }
 .library-layout :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* --muted is a text colour here, too strong for the empty part of a slider. */
+.library-layout [data-slot=slider-track] { background: var(--input); }
 .library-nav, .library-nav a, .tools, .tools > *, .library-heading, .filters, .filters button,
 .quick-meta, .quick-meta span, .quick-controls, .quick-controls button, .expand, .eyebrow,
 .practice-meta, .audio-meta, .heart, .more {

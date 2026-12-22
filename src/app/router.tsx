@@ -1,6 +1,7 @@
 import { LibraryLayout } from './LibraryLayout'
 import { BrowserRouter, HashRouter, Routes, Route } from 'react-router-dom'
 import HomePage from '@/pages/home/HomePage'
+import EmdrPage from '@/pages/emdr/EmdrPage'
 import SessionPage from '@/pages/session/SessionPage'
 import ReflectionPage from '@/pages/reflection/ReflectionPage'
 import ResultsPage from '@/pages/results/ResultsPage'
@@ -23,6 +24,7 @@ export function AppRouter() {
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/about" element={<AboutPage />} />
         </Route>
+        <Route path="/emdr" element={<EmdrPage />} />
         <Route path="/session" element={<SessionPage />} />
         <Route path="/reflection" element={<ReflectionPage />} />
         <Route path="/results" element={<ResultsPage />} />

@@ -388,6 +388,22 @@ export class AudioEngine {
 
   // ── Lifecycle ─────────────────────────────────────────
 
+  /**
+   * Calls back when the system takes the sound away from a running context:
+   * a phone call, another app, a locked screen. Returns an unsubscribe function.
+   */
+  onInterrupted(callback: () => void): () => void {
+    const ctx = this.ensureCtx()
+    // A new context starts suspended until the browser lets it play.
+    let wasRunning = ctx.state === 'running'
+    const check = () => {
+      if (ctx.state === 'running') wasRunning = true
+      else if (wasRunning) callback()
+    }
+    ctx.addEventListener('statechange', check)
+    return () => ctx.removeEventListener('statechange', check)
+  }
+
   pause(): void {
     if (!this.masterGain || !this.ctx) return
     this.isPlaying = false
@@ -403,13 +419,14 @@ export class AudioEngine {
     this.ramp(this.masterGain.gain, this.volume, 0.1)
   }
 
-  stop(): void {
+  /** The volume reaches zero before the nodes are stopped, so there is no click. */
+  stop(fadeSeconds = 0.3): void {
     if (!this.masterGain || !this.ctx) return
     this.isPlaying = false
-    this.ramp(this.masterGain.gain, 0, 0.3)
+    this.ramp(this.masterGain.gain, 0, fadeSeconds)
 
     if (this.cleanupTimer !== null) clearTimeout(this.cleanupTimer)
-    this.cleanupTimer = setTimeout(() => this.stopNodes(), 350)
+    this.cleanupTimer = setTimeout(() => this.stopNodes(), fadeSeconds * 1000 + 50)
   }
 
   destroy(): void {
