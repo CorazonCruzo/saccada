@@ -21,11 +21,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -36,8 +36,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify core types, unit tests, and web builds
+      - name: Verify lint, core types, unit tests, and web builds
         run: |
+          npm run lint
           npm run typecheck:core
           npm test
           npm run build
