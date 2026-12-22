@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
-import { allPatterns } from '@/entities/pattern'
+import { allPatterns, type PatternConfig } from '@/entities/pattern'
 import { useSessionStore } from '@/entities/session'
+import { playBrassDetent } from '@/features/audio/brassDetent'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Mandala } from '@/shared/ui/ornaments'
 import { isAtlantis } from '@/shared/config/edition'
 import { useDialSwipe } from './useDialSwipe'
+import { useHallParallax } from './useHallParallax'
+import { HallAtmosphere } from './HallAtmosphere'
 import { GazePath } from './GazePath'
 
 function StepArrow({ next }: { next?: boolean }) {
@@ -53,23 +56,36 @@ function useQuietDial(paused: boolean) {
 
 export function PracticeDial({ index, paused, onPreview }: Props) {
   const { t, tp } = useTranslation()
-  const { selectedPattern, selectPattern, backgroundPattern } = useSessionStore()
+  const { selectedPattern, selectPattern, backgroundPattern, soundEnabled, volume, fireStyle } = useSessionStore()
+  const dialRef = useRef<HTMLDivElement>(null)
   const quiet = useQuietDial(paused)
+  useHallParallax(dialRef, isAtlantis && !paused && !quiet)
   const count = allPatterns.length
   const prev = allPatterns[(index + count - 1) % count]
   const next = allPatterns[(index + 1) % count]
-  const swipe = useDialSwipe(direction => selectPattern(direction === 1 ? next : prev))
+  const choose = (p: PatternConfig) => {
+    if (isAtlantis) playBrassDetent(soundEnabled, volume)
+    selectPattern(p)
+  }
+  const swipe = useDialSwipe(direction => choose(direction === 1 ? next : prev))
   const hasDial = backgroundPattern !== 'zen'
 
   return (
-    <div className="instrument" data-paused={paused} data-quiet={quiet || undefined} {...(isAtlantis && swipe)}>
+    <div ref={dialRef} className="instrument" data-paused={paused} data-quiet={quiet || undefined} {...(isAtlantis && swipe)}>
+      {isAtlantis && (
+        <HallAtmosphere
+          tone={selectedPattern.binduColor}
+          fireStyle={selectedPattern.visual === 'flame' ? fireStyle : undefined}
+          active={!paused && !quiet}
+        />
+      )}
       {isAtlantis && (
         <span className="water-light" key={selectedPattern.id} aria-hidden="true">
           <i /><i /><i />
         </span>
       )}
       <button className="step" aria-label={t.onboarding.prev + ' · ' + tp(prev.id).name}
-        onClick={() => selectPattern(prev)}><StepArrow />{isAtlantis && <span>{tp(prev.id).name}</span>}</button>
+        onClick={() => choose(prev)}><StepArrow />{isAtlantis && <span>{tp(prev.id).name}</span>}</button>
       <button className="hero-preview" aria-label={t.home.preview + ' · ' + t.trajectory[selectedPattern.trajectory]}
         onClick={onPreview}>
         {hasDial && <Mandala divisions={count} interactive />}
@@ -77,7 +93,7 @@ export function PracticeDial({ index, paused, onPreview }: Props) {
         <span className="expand"><Expand size={15} /><span>{t.home.preview}</span></span>
       </button>
       <button className="step" aria-label={t.onboarding.next + ' · ' + tp(next.id).name}
-        onClick={() => selectPattern(next)}>{isAtlantis && <span>{tp(next.id).name}</span>}<StepArrow next /></button>
+        onClick={() => choose(next)}>{isAtlantis && <span>{tp(next.id).name}</span>}<StepArrow next /></button>
       {hasDial && (
         <div className="dial-stops" role="radiogroup" aria-label={t.home.practices}>
           {allPatterns.map((p, i) => {
@@ -85,7 +101,7 @@ export function PracticeDial({ index, paused, onPreview }: Props) {
             const label = tp(p.id).name
             return (
               <input key={p.id} type="radio" name="practice" value={p.id} checked={i === index}
-                title={label} aria-label={label} onChange={() => selectPattern(p)}
+                title={label} aria-label={label} onChange={() => choose(p)}
                 style={{ left: `${50 + 47 * Math.sin(angle)}%`, top: `${50 - 47 * Math.cos(angle)}%` }} />
             )
           })}

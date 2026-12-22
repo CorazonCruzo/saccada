@@ -1,4 +1,7 @@
 import { paintFire, type FireField } from './fireField'
+import { hasWebglStar, renderStarWebgl } from './drawStarWebgl'
+
+export { hasWebglStar }
 
 function buffer(size: number, frameSize = size) {
   const canvas = document.createElement('canvas')
@@ -78,17 +81,26 @@ function sparks(ctx: CanvasRenderingContext2D, t: number, size: number) {
 export function drawFire(ctx: CanvasRenderingContext2D, style: FireField, x: number, y: number,
   time: number, size: number, visibility: number, daylight: boolean) {
   if (visibility <= 0 || size <= 0) return
-  const image = texture(ctx, style, size, time)
+  const star = style === 'helios' || style === 'sun'
+  const image = (star ? renderStarWebgl(style === 'helios', size, time, daylight) : null)
+    ?? texture(ctx, style, size, time)
   if (!image) return
   ctx.save()
   ctx.globalAlpha *= visibility
   ctx.translate(x, y)
-  const radius = size * .7
+  const radius = size * .72
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
-  glow.addColorStop(0, daylight ? '#d8591688' : '#ffe789ce')
-  glow.addColorStop(.35, daylight ? '#f79c355c' : '#ffac345f')
-  glow.addColorStop(.56, daylight ? '#ffaa351f' : '#ff7a161e')
-  glow.addColorStop(1, '#ff700000')
+  if (style === 'helios') {
+    glow.addColorStop(0, daylight ? '#d6681c7a' : '#ffd980c4')
+    glow.addColorStop(.32, daylight ? '#248c8a4a' : '#35bdb455')
+    glow.addColorStop(.58, daylight ? '#1e6e721a' : '#1b7a801e')
+    glow.addColorStop(1, '#124a5200')
+  } else {
+    glow.addColorStop(0, daylight ? '#d8591688' : '#ffe789ce')
+    glow.addColorStop(.35, daylight ? '#f79c355c' : '#ffac345f')
+    glow.addColorStop(.56, daylight ? '#ffaa351f' : '#ff7a161e')
+    glow.addColorStop(1, '#ff700000')
+  }
   ctx.fillStyle = glow
   ctx.fillRect(-radius, -radius, radius * 2, radius * 2)
   ctx.drawImage(image, -size / 2, -size / 2, size, size)
