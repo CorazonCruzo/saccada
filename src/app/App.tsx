@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { useLocaleStore } from '@/shared/lib/i18n'
 import { useThemeStore, resolveTheme, applyTheme } from '@/shared/lib/theme'
+import { useFacetSheen } from '@/shared/lib/useFacetSheen'
 import { AppRouter } from './router'
 
 export function App() {
   const locale = useLocaleStore((s) => s.locale)
   const themeMode = useThemeStore((s) => s.mode)
+  useFacetSheen()
 
   useEffect(() => {
     document.documentElement.lang = locale

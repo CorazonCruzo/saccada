@@ -9,6 +9,7 @@ import { isAtlantis } from '@/shared/config/edition'
 import { useDialSwipe } from './useDialSwipe'
 import { useHallParallax } from './useHallParallax'
 import { HallAtmosphere } from './HallAtmosphere'
+import { HallWebgl } from './HallWebgl'
 import { GazePath } from './GazePath'
 
 function StepArrow({ next }: { next?: boolean }) {
@@ -28,7 +29,9 @@ function StepArrow({ next }: { next?: boolean }) {
 interface Props {
   index: number
   paused: boolean
+  entering?: boolean
   onPreview: () => void
+  onHallWebglReady?: (ready: boolean) => void
 }
 
 // Sample just the first visible seconds. If the compositor is struggling,
@@ -54,11 +57,12 @@ function useQuietDial(paused: boolean) {
   return quiet
 }
 
-export function PracticeDial({ index, paused, onPreview }: Props) {
+export function PracticeDial({ index, paused, entering = false, onPreview, onHallWebglReady }: Props) {
   const { t, tp } = useTranslation()
   const { selectedPattern, selectPattern, backgroundPattern, soundEnabled, volume, fireStyle } = useSessionStore()
   const dialRef = useRef<HTMLDivElement>(null)
   const quiet = useQuietDial(paused)
+  const [webglReady, setWebglReady] = useState(false)
   useHallParallax(dialRef, isAtlantis && !paused && !quiet)
   const count = allPatterns.length
   const prev = allPatterns[(index + count - 1) % count]
@@ -69,10 +73,25 @@ export function PracticeDial({ index, paused, onPreview }: Props) {
   }
   const swipe = useDialSwipe(direction => choose(direction === 1 ? next : prev))
   const hasDial = backgroundPattern !== 'zen'
+  const handleWebglReady = (ready: boolean) => {
+    setWebglReady(ready)
+    onHallWebglReady?.(ready)
+  }
 
   return (
     <div ref={dialRef} className="instrument" data-paused={paused} data-quiet={quiet || undefined} {...(isAtlantis && swipe)}>
       {isAtlantis && (
+        <HallWebgl
+          tone={selectedPattern.binduColor}
+          fireStyle={selectedPattern.visual === 'flame' ? fireStyle : undefined}
+          trajectory={selectedPattern.trajectory}
+          patternId={selectedPattern.id}
+          entering={entering}
+          active={!paused && !quiet}
+          onReady={handleWebglReady}
+        />
+      )}
+      {isAtlantis && !webglReady && (
         <HallAtmosphere
           tone={selectedPattern.binduColor}
           fireStyle={selectedPattern.visual === 'flame' ? fireStyle : undefined}

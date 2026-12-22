@@ -48,10 +48,17 @@ export function DistressScale({ copy, label, value, onSelect }: ScaleProps & { l
 const CHANGE = [-3, -2, -1, 0, 1, 2, 3]
 
 export function ChangeScale({ copy, value, onSelect }: ScaleProps) {
+  const pos = value === null ? 50 : ((value + 3) / 6) * 100
+  const tone = value === null ? 'neutral' : value <= -2 ? 'worse' : value >= 1 ? 'better' : 'neutral'
   return (
     <div>
       <Choices label={copy.changeQuestion} value={value} onSelect={onSelect} className="grid-cols-7"
         options={CHANGE.map(item => ({ value: item, text: formatChange(item), label: `${formatChange(item)}: ${copy.change[item]}` }))} />
+      <div className="balance-gauge" data-tone={tone} data-active={value !== null || undefined} aria-hidden="true">
+        <span className="balance-gauge__axis" />
+        <span className="balance-gauge__center" />
+        <span className="balance-gauge__needle" style={{ left: `${pos}%` }} />
+      </div>
       <p className="mt-2 grid grid-cols-3 gap-2 text-xs text-text-muted">
         <span>{copy.change[-3]}</span>
         <span className="text-center font-semibold text-gold" aria-live="polite">{value !== null && copy.change[value]}</span>

@@ -22,6 +22,7 @@ export default function HomePage() {
   const [params, setParams] = useSearchParams()
   const [dialog, setDialog] = useState<'start' | 'settings' | 'preview' | null>(() => params.has('camera') ? 'settings' : null)
   const [entering, setEntering] = useState(false)
+  const [hallWebglReady, setHallWebglReady] = useState(false)
   const enterTimerRef = useRef<number | null>(null)
   const { t, tp, locale, showDevanagari } = useTranslation()
   const startSession = useStartSession()
@@ -65,7 +66,7 @@ export default function HomePage() {
       <section className="quick-practice" data-motion={selectedPattern.trajectory}
         data-fire={isAtlantis && selectedPattern.visual === 'flame' ? fireStyle : undefined}
         data-visual={selectedPattern.visual} data-pattern={isAtlantis ? selectedPattern.id : undefined}
-        data-entering={entering || undefined} aria-label={t.home.quickStart}>
+        data-entering={entering || undefined} data-webgl-hall={hallWebglReady || undefined} aria-label={t.home.quickStart}>
         <div className="quick-copy" aria-live="polite" aria-atomic="true">
           <p className="eyebrow">
             <span>{String(index + 1).padStart(2, '0')} <span>/ {allPatterns.length}</span></span>
@@ -117,7 +118,8 @@ export default function HomePage() {
             <ChevronRight size={15} />
           </Link>
         )}
-        <PracticeDial index={index} paused={dialog !== null} onPreview={() => setDialog('preview')} />
+        <PracticeDial index={index} paused={dialog !== null} entering={entering}
+          onPreview={() => setDialog('preview')} onHallWebglReady={setHallWebglReady} />
       </section>
       <PatternPicker onSelect={p => { selectPattern(p); setDialog('settings') }} />
       {dialog && <PreSessionDialog initialStep={dialog}

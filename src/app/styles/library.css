@@ -542,3 +542,60 @@
   0%, 100% { left: 16%; }
   50% { left: 84%; }
 }
+
+/* Calibrated balance gauge under -3..+3 shift scale */
+.balance-gauge {
+  position: relative;
+  height: 16px;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+}
+.balance-gauge__axis {
+  position: absolute;
+  inset: 50% 4px auto;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--saccada-lotus, #eb91a6) 55%, transparent), color-mix(in srgb, var(--metal) 45%, transparent) 50%, color-mix(in srgb, var(--saccada-teal, #84d6d8) 60%, transparent));
+}
+.balance-gauge__axis::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0 auto;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--metal) 35%, transparent) 0 1px, transparent 1px calc(100% / 6));
+}
+.balance-gauge__center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  translate: -50% -50%;
+  transform: rotate(45deg);
+  border: 1px solid color-mix(in srgb, var(--metal) 70%, transparent);
+  background: var(--canvas);
+}
+.balance-gauge__needle {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  translate: -50% -50%;
+  transform: rotate(45deg) scale(0.75);
+  opacity: 0.35;
+  background: var(--metal);
+  transition: left .42s cubic-bezier(.22, 1, .36, 1), transform .3s ease, opacity .3s ease, background-color .3s ease, box-shadow .3s ease;
+}
+.balance-gauge[data-active=true] .balance-gauge__needle {
+  transform: rotate(45deg) scale(1);
+  opacity: 1;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--metal) 75%, transparent);
+}
+.balance-gauge[data-tone=worse] .balance-gauge__needle {
+  background: var(--saccada-lotus, #eb91a6);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--saccada-lotus, #eb91a6) 80%, transparent);
+}
+.balance-gauge[data-tone=better] .balance-gauge__needle {
+  background: var(--saccada-teal, #84d6d8);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--saccada-teal, #84d6d8) 80%, transparent);
+}

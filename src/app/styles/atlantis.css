@@ -100,6 +100,11 @@
   will-change: transform;
 }
 .quick-practice::after { display: none; }
+.quick-practice[data-webgl-hall=true]::before {
+  opacity: 0;
+  transition: opacity .45s ease;
+}
+.hall-webgl,
 .hall-atmosphere {
   position: fixed;
   inset: 0;
@@ -107,9 +112,12 @@
   height: var(--hall-height, 640px);
   pointer-events: none;
   z-index: 0;
+}
+.hall-atmosphere {
   opacity: 0.96;
   mask-image: linear-gradient(to bottom, transparent, black 9%, black 78%, transparent 100%);
 }
+.quick-practice .hall-webgl,
 .quick-practice .hall-atmosphere {
   position: absolute;
   inset: calc(-1 * var(--mast) - var(--air)) calc(50% - 50vw) auto;
@@ -127,7 +135,7 @@
   z-index: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hall-atmosphere { display: none; }
+  .hall-webgl, .hall-atmosphere { display: none; }
 }
 .light .quick-practice::before {
   background:
@@ -278,10 +286,20 @@
       100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
   }
   &::before { background: var(--edge); }
+  &[data-lit=true]::before {
+    background:
+      radial-gradient(125px circle at var(--mx, 50%) var(--my, 50%), #fff8e2, color-mix(in srgb, var(--saccada-teal) 55%, transparent) 46%, transparent 72%),
+      var(--edge);
+  }
   &::after {
     inset: 1px;
     background: var(--facet);
     transition: filter .2s;
+  }
+  &[data-lit=true]::after {
+    background:
+      radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--saccada-gold) 14%, transparent), transparent 68%),
+      var(--facet);
   }
   &:hover { filter: none; box-shadow: none; }
   &:hover::after { filter: brightness(1.08); }
@@ -777,4 +795,66 @@ main:has(.instrument[data-quiet]) .practice-card .practice-art { mask-image: non
 }
 .light .emdr-horizon__dot {
   box-shadow: 0 0 0 1.5px #182f3540, 0 0 10px color-mix(in srgb, var(--emdr-dot) 75%, transparent);
+}
+.emdr-horizon[data-lit=true]::before {
+  background:
+    radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), #fff8e2, color-mix(in srgb, var(--saccada-teal) 60%, transparent) 48%, transparent 72%),
+    var(--edge);
+}
+
+/* Spatial 3D optical relic plates for the 12 practice cards */
+.practice-grid {
+  perspective: 1100px;
+}
+.practice-grid .practice-card {
+  transform-style: preserve-3d;
+  transition: transform .26s cubic-bezier(.16, 1, .3, 1), background-color .28s ease;
+}
+.practice-grid .practice-card[data-lit=true] {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(4px);
+}
+.practice-grid .practice-card[data-lit=true]::before {
+  background:
+    radial-gradient(240px circle at var(--mx, 50%) var(--my, 35%), color-mix(in srgb, var(--tone) 24%, transparent), color-mix(in srgb, var(--saccada-teal) 8%, transparent) 45%, transparent 74%),
+    radial-gradient(ellipse 62% 49% at 50% 19%, color-mix(in srgb, var(--tone) 12%, transparent), transparent);
+}
+.practice-grid .practice-card .practice-art {
+  transition: transform .3s cubic-bezier(.16, 1, .3, 1), filter .3s ease;
+}
+.practice-grid .practice-card[data-lit=true] .practice-art {
+  transform: translate3d(0, -2px, 18px) scale(1.04);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tone) 46%, transparent));
+}
+
+/* Architectural sanctuary chamber atmosphere on library subpages (/emdr, /settings, /history, /about, /reflection, /results) */
+.library-layout:not(:has(.quick-practice)) {
+  position: relative;
+  isolation: isolate;
+}
+.library-layout:not(:has(.quick-practice))::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 42% at 50% -6%, rgba(86, 206, 196, 0.11), transparent 68%),
+    radial-gradient(ellipse 46% 32% at 50% 2%, rgba(235, 197, 140, 0.08), transparent 62%),
+    radial-gradient(circle 420px at 50% 16%, transparent 99%, rgba(235, 197, 140, 0.07) 99.4%, transparent 100%),
+    radial-gradient(circle 640px at 50% 16%, transparent 99.2%, rgba(147, 211, 199, 0.055) 99.5%, transparent 100%),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(235, 197, 140, 0.055) 50%, transparent calc(50% + 0.5px));
+}
+.light .library-layout:not(:has(.quick-practice))::before {
+  background:
+    radial-gradient(ellipse 68% 42% at 50% -6%, rgba(235, 186, 108, 0.22), transparent 68%),
+    radial-gradient(ellipse 46% 32% at 50% 2%, rgba(18, 114, 117, 0.08), transparent 62%),
+    radial-gradient(circle 420px at 50% 16%, transparent 99%, rgba(137, 86, 25, 0.09) 99.4%, transparent 100%),
+    radial-gradient(circle 640px at 50% 16%, transparent 99.2%, rgba(18, 114, 117, 0.065) 99.5%, transparent 100%),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(137, 86, 25, 0.06) 50%, transparent calc(50% + 0.5px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice-grid .practice-card[data-lit=true],
+  .practice-grid .practice-card[data-lit=true] .practice-art {
+    transform: none;
+  }
 }
