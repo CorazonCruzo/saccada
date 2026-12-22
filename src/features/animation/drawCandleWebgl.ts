@@ -1,28 +1,9 @@
+import { getFireProgram, prepareFireViewport } from './fireWebglContext'
+
 /**
  * WebGL2 GPU renderer for the sacred Trataka Candle — photorealistic macro
- * volumetric flame & sculpted beeswax altar candle at 512x512 @ 60 fps.
- *
- * Features:
- * - Sculpted translucent beeswax pillar with 3D elliptical glistening molten wax bowl,
- *   natural wax drips, and deep honey-amber subsurface scattering,
- * - Curved braided cotton wick with pulsing crimson-orange coal tip visible right inside
- *   the translucent dark vapor heart,
- * - Slender, sensuous living teardrop flame with crystalline sapphire-cobalt oxygenated
- *   meniscus, rich molten saffron-vermilion mantle, incandescent pearl-gold core, and
- *   ACES filmic tonemapping (vivid amber fire, never milky/flat!),
- * - Subtle optical macro diffraction halo, warm rising golden motes, and graceful
- *   incense smoke wisp when the candle dims at eyes-closed phases.
+ * volumetric flame & sculpted beeswax altar candle sharing the single fire WebGL2 context.
  */
-
-const VERT = `#version 300 es
-precision highp float;
-out vec2 vUv;
-void main() {
-  vec2 pos = vec2((gl_VertexID & 1) * 2 - 1, ((gl_VertexID >> 1) & 1) * 2 - 1);
-  vUv = pos;
-  gl_Position = vec4(pos, 0.0, 1.0);
-}
-`
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -344,96 +325,36 @@ void main() {
   col = acesTone(col * 1.08);
   alpha *= smoothstep(1.0, 0.84, r);
 
-  fragColor = vec4(col, alpha);
+  fragColor = vec4(col * alpha, alpha);
 }
 `
 
-interface CandleGl {
-  canvas: HTMLCanvasElement
-  gl: WebGL2RenderingContext
-  program: WebGLProgram
-  vao: WebGLVertexArrayObject | null
+interface CandleUniforms {
   uTime: WebGLUniformLocation | null
   uVisibility: WebGLUniformLocation | null
   uDaylight: WebGLUniformLocation | null
 }
 
-let cached: CandleGl | null | undefined
+let cachedProgram: WebGLProgram | null = null
+let cachedUniforms: CandleUniforms | null = null
 
-function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
-  const s = gl.createShader(type)
-  if (!s) return null
-  gl.shaderSource(s, src)
-  gl.compileShader(s)
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    gl.deleteShader(s)
-    return null
+function getCandle() {
+  const entry = getFireProgram('candle', FRAG)
+  if (!entry) return null
+  if (entry.program !== cachedProgram) {
+    cachedProgram = entry.program
+    const { gl } = entry.ctx
+    cachedUniforms = {
+      uTime: gl.getUniformLocation(entry.program, 'uTime'),
+      uVisibility: gl.getUniformLocation(entry.program, 'uVisibility'),
+      uDaylight: gl.getUniformLocation(entry.program, 'uDaylight'),
+    }
   }
-  return s
-}
-
-function getCandleGl(): CandleGl | null {
-  if (cached !== undefined) {
-    if (cached && cached.gl.isContextLost()) cached = null
-    return cached
-  }
-  if (typeof document === 'undefined') {
-    cached = null
-    return null
-  }
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 512
-  const gl = canvas.getContext('webgl2', {
-    alpha: true,
-    premultipliedAlpha: false,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    preserveDrawingBuffer: true,
-  })
-  if (!gl) {
-    cached = null
-    return null
-  }
-  const vs = compile(gl, gl.VERTEX_SHADER, VERT)
-  const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG)
-  if (!vs || !fs) {
-    if (vs) gl.deleteShader(vs)
-    if (fs) gl.deleteShader(fs)
-    cached = null
-    return null
-  }
-  const program = gl.createProgram()
-  if (!program) {
-    gl.deleteShader(vs)
-    gl.deleteShader(fs)
-    cached = null
-    return null
-  }
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
-  gl.linkProgram(program)
-  gl.deleteShader(vs)
-  gl.deleteShader(fs)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program)
-    cached = null
-    return null
-  }
-  cached = {
-    canvas,
-    gl,
-    program,
-    vao: gl.createVertexArray(),
-    uTime: gl.getUniformLocation(program, 'uTime'),
-    uVisibility: gl.getUniformLocation(program, 'uVisibility'),
-    uDaylight: gl.getUniformLocation(program, 'uDaylight'),
-  }
-  return cached
+  return { ...entry, uniforms: cachedUniforms! }
 }
 
 export function hasWebglCandle(): boolean {
-  return getCandleGl() !== null
+  return getCandle() !== null
 }
 
 export function renderCandleWebgl(
@@ -442,26 +363,17 @@ export function renderCandleWebgl(
   visibility: number,
   daylight: boolean,
 ): HTMLCanvasElement | null {
-  const ctx = getCandleGl()
-  if (!ctx) return null
+  const entry = getCandle()
+  if (!entry) return null
 
-  const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
-  const target = Math.min(512, Math.max(192, Math.round(size * dpr)))
-  const quantized = target <= 256 ? 256 : target <= 384 ? 384 : 512
-  if (ctx.canvas.width !== quantized) {
-    ctx.canvas.width = ctx.canvas.height = quantized
-  }
-
-  const { gl, program, vao } = ctx
-  gl.viewport(0, 0, quantized, quantized)
-  gl.clearColor(0, 0, 0, 0)
-  gl.clear(gl.COLOR_BUFFER_BIT)
-  gl.useProgram(program)
+  prepareFireViewport(entry.ctx, size)
+  const { gl, vao } = entry.ctx
+  gl.useProgram(entry.program)
   gl.bindVertexArray(vao)
-  gl.uniform1f(ctx.uTime, time)
-  gl.uniform1f(ctx.uVisibility, visibility)
-  gl.uniform1f(ctx.uDaylight, daylight ? 1 : 0)
+  gl.uniform1f(entry.uniforms.uTime, time)
+  gl.uniform1f(entry.uniforms.uVisibility, visibility)
+  gl.uniform1f(entry.uniforms.uDaylight, daylight ? 1 : 0)
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
-  return ctx.canvas
+  return entry.ctx.canvas
 }

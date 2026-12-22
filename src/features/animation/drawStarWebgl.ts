@@ -1,22 +1,13 @@
+import { getFireProgram, prepareFireViewport } from './fireWebglContext'
+
 /**
  * WebGL2 GPU renderer for Helios (liquid electrum / turquoise patina) and Sun
  * (3D Voronoi photosphere granulation + magnetic prominence loops).
  *
- * Runs at native Retina resolution (up to 512x512) and full 60 fps with < 0.5 ms
- * GPU time, leaving the CPU free for audio, motion, and mobile thermals.
- * Gracefully returns null if WebGL2 is unavailable or context is lost so drawFire
- * falls back seamlessly to the existing Canvas 2D renderer.
+ * Shares one single WebGL2 context with Aurora and Candle to keep VRAM low on
+ * mobile WebView, adapts texture size to device capability, and falls back to
+ * Canvas 2D seamlessly if WebGL2 is unavailable.
  */
-
-const VERTEX_SHADER = `#version 300 es
-precision highp float;
-out vec2 vUv;
-void main() {
-  vec2 pos = vec2((gl_VertexID & 1) * 2 - 1, ((gl_VertexID >> 1) & 1) * 2 - 1);
-  vUv = pos;
-  gl_Position = vec4(pos, 0.0, 1.0);
-}
-`
 
 const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
@@ -380,116 +371,37 @@ void main() {
 }
 `
 
-interface GlStarState {
-  canvas: HTMLCanvasElement
-  gl: WebGL2RenderingContext
-  program: WebGLProgram
+interface StarUniforms {
   uTime: WebGLUniformLocation | null
   uMetal: WebGLUniformLocation | null
   uDaylight: WebGLUniformLocation | null
-  lost: boolean
 }
 
-let state: GlStarState | null | undefined
+let cachedProgram: WebGLProgram | null = null
+let cachedUniforms: StarUniforms | null = null
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null {
-  const shader = gl.createShader(type)
-  if (!shader) return null
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader)
-    return null
+function getStar() {
+  const entry = getFireProgram('star', FRAGMENT_SHADER)
+  if (!entry) return null
+  if (entry.program !== cachedProgram) {
+    cachedProgram = entry.program
+    const { gl } = entry.ctx
+    cachedUniforms = {
+      uTime: gl.getUniformLocation(entry.program, 'uTime'),
+      uMetal: gl.getUniformLocation(entry.program, 'uMetal'),
+      uDaylight: gl.getUniformLocation(entry.program, 'uDaylight'),
+    }
   }
-  return shader
-}
-
-function init(): GlStarState | null {
-  if (state !== undefined) return state && !state.lost ? state : null
-  if (typeof document === 'undefined') {
-    state = null
-    return null
-  }
-
-  const canvas = document.createElement('canvas')
-  let gl: WebGL2RenderingContext | null = null
-  try {
-    gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      premultipliedAlpha: true,
-      preserveDrawingBuffer: true,
-    })
-  } catch {
-    gl = null
-  }
-
-  if (!gl) {
-    state = null
-    return null
-  }
-
-  const vs = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER)
-  const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER)
-  if (!vs || !fs) {
-    if (vs) gl.deleteShader(vs)
-    if (fs) gl.deleteShader(fs)
-    state = null
-    return null
-  }
-
-  const program = gl.createProgram()
-  if (!program) {
-    gl.deleteShader(vs)
-    gl.deleteShader(fs)
-    state = null
-    return null
-  }
-
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
-  gl.linkProgram(program)
-  gl.deleteShader(vs)
-  gl.deleteShader(fs)
-
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program)
-    state = null
-    return null
-  }
-
-  const created: GlStarState = {
-    canvas,
-    gl,
-    program,
-    uTime: gl.getUniformLocation(program, 'uTime'),
-    uMetal: gl.getUniformLocation(program, 'uMetal'),
-    uDaylight: gl.getUniformLocation(program, 'uDaylight'),
-    lost: false,
-  }
-
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault()
-    created.lost = true
-  })
-  canvas.addEventListener('webglcontextrestored', () => {
-    state = undefined
-  })
-
-  state = created
-  return created
+  return { ...entry, uniforms: cachedUniforms! }
 }
 
 export function hasWebglStar(): boolean {
-  return init() !== null
+  return getStar() !== null
 }
 
 /**
- * Renders Helios or Sun onto a crisp Retina WebGL2 canvas (256..512px) and
- * returns that canvas for direct 2D ctx.drawImage(). Returns null if WebGL2
- * is unavailable, triggering the CPU fallback.
+ * Renders Helios or Sun onto the shared WebGL2 canvas (256..512px) and returns
+ * that canvas for direct 2D ctx.drawImage(). Returns null if WebGL2 is unavailable.
  */
 export function renderStarWebgl(
   metal: boolean,
@@ -497,25 +409,17 @@ export function renderStarWebgl(
   time: number,
   daylight: boolean,
 ): HTMLCanvasElement | null {
-  const s = init()
+  const s = getStar()
   if (!s) return null
 
-  const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1
-  const px = Math.min(512, Math.max(256, Math.round(size * dpr)))
-  if (s.canvas.width !== px || s.canvas.height !== px) {
-    s.canvas.width = px
-    s.canvas.height = px
-  }
-
-  const { gl } = s
-  gl.viewport(0, 0, px, px)
-  gl.clearColor(0, 0, 0, 0)
-  gl.clear(gl.COLOR_BUFFER_BIT)
+  prepareFireViewport(s.ctx, size)
+  const { gl, vao } = s.ctx
   gl.useProgram(s.program)
-  gl.uniform1f(s.uTime, time)
-  gl.uniform1f(s.uMetal, metal ? 1.0 : 0.0)
-  gl.uniform1f(s.uDaylight, daylight ? 1.0 : 0.0)
+  gl.bindVertexArray(vao)
+  gl.uniform1f(s.uniforms.uTime, time)
+  gl.uniform1f(s.uniforms.uMetal, metal ? 1.0 : 0.0)
+  gl.uniform1f(s.uniforms.uDaylight, daylight ? 1.0 : 0.0)
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
-  return s.canvas
+  return s.ctx.canvas
 }

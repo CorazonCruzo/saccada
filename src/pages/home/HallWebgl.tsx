@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { TrajectoryType } from '@/entities/pattern'
 import type { BinduColorToken } from '@/shared/config/palette'
+import { shouldEnableWebglHall } from '@/shared/lib/deviceTier'
 import hallDarkUrl from './hall.webp'
 import hallDawnUrl from './hall-dawn.webp'
 
@@ -12,6 +13,7 @@ interface HallWebglProps {
   entering?: boolean
   active: boolean
   onReady?: (ready: boolean) => void
+  onDegrade?: () => void
 }
 
 type RGB = [number, number, number]
@@ -138,20 +140,22 @@ float waterHeight(vec2 wp, vec2 screenUv, float t) {
   float n = (fbm(vec2(wp.x * 1.15, wp.y * 2.1 - t * 0.42)) - 0.5) * 0.48;
   float h = w1 + w2 + w3 + n;
 
-  // Interactive physical expanding ring ripples (projected in perspective ellipses!)
+  // Interactive silky water swells ("подмахнули руками") projected gently on the 3D water plane
   for (int i = 0; i < 6; i++) {
     vec4 rp = uRipples[i];
     if (rp.w <= 0.001) continue;
     float age = t - rp.z;
-    if (age < 0.0 || age > 4.6) continue;
-    // Foreshorten Y so ripples lie flat on the 3D water plane
+    if (age < 0.0 || age > 6.5) continue;
+    // Foreshorten Y so swells lie naturally flat on the 3D water plane
     vec2 diff = screenUv - rp.xy;
     diff.x *= uRes.x / max(1.0, uRes.y);
-    diff.y *= 3.8;
+    diff.y *= 4.1;
     float dist = length(diff);
-    float radius = age * 0.42;
-    float waveEnv = exp(-abs(dist - radius) * 14.0) * exp(-age * 0.82) * rp.w;
-    h += sin((dist - radius) * 44.0) * waveEnv * 1.55;
+    float radius = age * 0.21;
+    float attack = smoothstep(0.0, 0.52, age);
+    float decay = exp(-age * 0.56);
+    float packet = exp(-pow((dist - radius) * 5.2, 2.0));
+    h += sin((dist - radius) * 16.5) * packet * attack * decay * rp.w * 0.46;
   }
   return h;
 }
@@ -175,18 +179,19 @@ void main() {
   float portalZoom = 1.0 + uPortal * 0.34;
   uv = portalCenter + (uv - portalCenter) / portalZoom;
 
-  // True 3D architectural parallax occlusion (3-step ray refinement for crisp monolith edges!)
-  vec2 camShift = vec2(uParallax.x * 0.052, uParallax.y * 0.028);
+  // Calm natural head-turn depth parallax (like floating chest-deep in temple water and looking around)
+  float floatBreath = sin(uTime * 0.42) * 0.0024;
+  vec2 camShift = vec2(uParallax.x * 0.024, uParallax.y * 0.0065 + floatBreath);
   vec2 pUv = uv;
   for (int i = 0; i < 3; i++) {
     float d = hallDepth(pUv);
     pUv = uv + camShift * (d - 0.35);
   }
   // Subtle edge inset so parallax never exposes texture border clamping
-  pUv = (pUv - 0.5) * 0.935 + 0.5;
+  pUv = (pUv - 0.5) * 0.968 + 0.5;
 
-  // Dynamic horizon responds slightly to vertical camera pitch
-  float horizonY = HORIZON + uParallax.y * 0.012;
+  // Water seeks gravitational level: rock-steady horizon with ultra-gentle breathing float
+  float horizonY = HORIZON + floatBreath * 0.7;
   float waterMask = smoothstep(horizonY - 0.008, horizonY + 0.014, pUv.y);
 
   // ── 1. Upper Temple Monoliths + Living Carved Energy Veins ──────────────
@@ -256,15 +261,15 @@ void main() {
     float spec = pow(max(0.0, dot(N, H)), 28.0) * (0.4 + 0.6 * mirrorColumn);
     float fresnel = pow(1.0 - max(0.0, dot(N, V)), 3.2);
 
-    // Interactive ring highlights catching specular temple light
-    float rippleGlow = clamp(abs(hC) * 0.32, 0.0, 1.0) * smoothstep(0.0, 0.08, wy) * (1.0 - smoothstep(0.28, 0.45, wy));
+    // Subtle liquid refraction + Fresnel catch (no harsh synthetic neon ring lines!)
+    float rippleCatch = smoothstep(0.35, 1.15, abs(hC)) * smoothstep(0.0, 0.12, wy) * (1.0 - smoothstep(0.28, 0.46, wy));
 
     vec3 reflectionTint = mix(uPrimary, uSecondary, clamp(abs(distCenter) * 0.75 + wy * 1.2, 0.0, 1.0));
     float waterIntensity = mix(1.0, 0.58, uDaylight);
     waterBase += reflectionTint * mirrorColumn * 0.34 * waterIntensity;
-    waterBase += mix(vec3(1.0, 0.96, 0.86), uPrimary, 0.45) * spec * 0.95 * waterIntensity;
+    waterBase += mix(vec3(1.0, 0.96, 0.86), uPrimary, 0.45) * spec * 0.88 * waterIntensity;
     waterBase += mix(uSecondary, uPrimary, 0.35) * fresnel * 0.14 * (0.5 + 0.5 * sin(wp.y * 4.0 - uTime)) * waterIntensity;
-    waterBase += mix(uSecondary, vec3(1.0, 0.95, 0.82), 0.35) * rippleGlow * 0.24 * waterIntensity;
+    waterBase += mix(uSecondary, vec3(1.0, 0.95, 0.82), 0.35) * rippleCatch * 0.08 * waterIntensity;
 
     // Soft luminous mist ribbon hugging the horizon waterline
     float mist = exp(-pow((pUv.y - horizonY) / 0.036, 2.0)) * exp(-pow((pUv.x - 0.5) / 0.42, 2.0));
@@ -415,12 +420,14 @@ export function HallWebgl({
   entering = false,
   active,
   onReady,
+  onDegrade,
 }: HallWebglProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const targetRef = useRef<HallPalette>(paletteFor(tone, fireStyle))
   const bilateralRef = useRef(trajectory === 'horizontal' || trajectory === 'diagonal' ? 1 : 0)
   const enteringRef = useRef(entering)
   const readyCbRef = useRef(onReady)
+  const degradeCbRef = useRef(onDegrade)
   const ripplesRef = useRef<Ripple[]>([])
   const rippleCursorRef = useRef(0)
   const clockRef = useRef(0)
@@ -433,27 +440,24 @@ export function HallWebgl({
 
   useEffect(() => {
     readyCbRef.current = onReady
-  }, [onReady])
+    degradeCbRef.current = onDegrade
+  }, [onReady, onDegrade])
 
   useEffect(() => {
     targetRef.current = paletteFor(tone, fireStyle)
     bilateralRef.current = trajectory === 'horizontal' || trajectory === 'diagonal' ? 1 : 0
-    // Send a calm expanding wave across the flooded hall whenever the user turns the astrolabe!
-    pushRipple(0.5, 0.64, 1.25)
+    // Send one soft, unhurried water swell across the hall when turning the astrolabe
+    pushRipple(0.5, 0.65, 0.72)
   }, [tone, fireStyle, trajectory, patternId])
 
   useEffect(() => {
     enteringRef.current = entering
-    if (entering) pushRipple(0.5, 0.64, 1.6)
+    if (entering) pushRipple(0.5, 0.65, 0.95)
   }, [entering])
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !active || typeof window === 'undefined') {
-      readyCbRef.current?.(false)
-      return
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (!canvas || !active || !shouldEnableWebglHall()) {
       readyCbRef.current?.(false)
       return
     }
@@ -515,6 +519,8 @@ export function HallWebgl({
     let darkLoaded = false
     let dawnLoaded = false
     let signalledReady = false
+    let darkHandle: { tex: WebGLTexture | null; cancel: () => void } | null = null
+    let dawnHandle: { tex: WebGLTexture | null; cancel: () => void } | null = null
 
     const checkReady = () => {
       if (disposed) return
@@ -525,25 +531,33 @@ export function HallWebgl({
       }
     }
 
-    const darkHandle = loadTexture(gl, gl.TEXTURE0, hallDarkUrl, () => disposed, () => {
-      darkLoaded = true
-      checkReady()
-    })
-    const dawnHandle = loadTexture(gl, gl.TEXTURE1, hallDawnUrl, () => disposed, () => {
-      dawnLoaded = true
-      checkReady()
-    })
-    const darkTex = darkHandle.tex
-    const dawnTex = dawnHandle.tex
+    // Lazy-load ONLY the active theme texture on boot (saves ~256 KB download & 50% VRAM!)
+    const ensureDark = () => {
+      if (darkHandle) return
+      darkHandle = loadTexture(gl, gl.TEXTURE0, hallDarkUrl, () => disposed, () => {
+        darkLoaded = true
+        checkReady()
+      })
+    }
+    const ensureDawn = () => {
+      if (dawnHandle) return
+      dawnHandle = loadTexture(gl, gl.TEXTURE1, hallDawnUrl, () => disposed, () => {
+        dawnLoaded = true
+        checkReady()
+      })
+    }
+    if (document.documentElement.classList.contains('light')) ensureDawn()
+    else ensureDark()
 
     const host = canvas.closest<HTMLElement>('.quick-practice')
     let width = 1
     let height = 1
     let widthScale = 1
+    let resFactor = 1.0
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
-      const scale = rect.width * dpr > 1440 ? 1440 / Math.max(1, rect.width) : dpr
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25) * resFactor
+      const scale = rect.width * dpr > 1280 ? 1280 / Math.max(1, rect.width) : dpr
       width = Math.max(1, Math.round(rect.width * scale))
       height = Math.max(1, Math.round(rect.height * scale))
       if (canvas.width !== width || canvas.height !== height) {
@@ -558,27 +572,32 @@ export function HallWebgl({
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
     ro?.observe(canvas)
 
-    // Interactive water ripples when pointer glides across the flooded hall or clicks!
+    // Gentle fluid hand-brush swells when gliding over the water or tapping
     let lastTrailAt = 0
+    let lastTrailX = -999
+    let lastTrailY = -999
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       const now = performance.now()
-      if (now - lastTrailAt < 260) return
+      if (now - lastTrailAt < 380) return
+      if (Math.hypot(e.clientX - lastTrailX, e.clientY - lastTrailY) < 28) return
       const rect = canvas.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       const nx = (e.clientX - rect.left) / rect.width
       const ny = (e.clientY - rect.top) / rect.height
-      if (nx < 0 || nx > 1 || ny < 0.56 || ny > 1) return
+      if (nx < 0 || nx > 1 || ny < 0.60 || ny > 1) return
       lastTrailAt = now
-      pushRipple(nx, Math.max(0.62, ny), 0.55)
+      lastTrailX = e.clientX
+      lastTrailY = e.clientY
+      pushRipple(nx, Math.max(0.64, ny), 0.38)
     }
     const onPointerDown = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       const nx = (e.clientX - rect.left) / rect.width
       const ny = (e.clientY - rect.top) / rect.height
-      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return
-      pushRipple(nx, Math.max(0.625, ny), 1.15)
+      if (nx < 0 || nx > 1 || ny < 0.45 || ny > 1) return
+      pushRipple(nx, Math.max(0.64, ny), 0.68)
     }
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('pointerdown', onPointerDown, { passive: true })
@@ -593,9 +612,10 @@ export function HallWebgl({
     const start = performance.now()
     let prev = start
     let raf = 0
-
-    // Seed one serene introductory ripple on mount
-    pushRipple(0.5, 0.64, 0.95)
+    // Continuous rolling frame-budget monitor so weak/warm phones drop down automatically
+    let sampleFrames = 0
+    let sampleMs = 0
+    let slowStrikes = 0
 
     const frame = (now: number) => {
       if (document.hidden || gl.isContextLost()) {
@@ -604,8 +624,32 @@ export function HallWebgl({
         return
       }
 
-      const dt = Math.min(0.1, Math.max(0.001, (now - prev) / 1000))
+      const rawMs = now - prev
+      const dt = Math.min(0.1, Math.max(0.001, rawMs / 1000))
       prev = now
+
+      // Ignore tab-switch spikes; sample real continuous frame pacing after 1.5s warmup
+      if (now - start > 1500 && rawMs > 4 && rawMs < 180) {
+        sampleFrames++
+        sampleMs += rawMs
+        if (sampleFrames >= 30) {
+          const avgMs = sampleMs / sampleFrames
+          sampleFrames = 0
+          sampleMs = 0
+          if (avgMs > 26) {
+            if (resFactor > 0.7) {
+              resFactor = 0.65
+              resize()
+            } else if (++slowStrikes >= 2) {
+              degradeCbRef.current?.()
+              return
+            }
+          } else {
+            slowStrikes = 0
+          }
+        }
+      }
+
       const t = (now - start) / 1000
       clockRef.current = t
 
@@ -615,8 +659,12 @@ export function HallWebgl({
         curPrimary[i] += (target.primary[i] - curPrimary[i]) * mixK
         curSecondary[i] += (target.secondary[i] - curSecondary[i]) * mixK
       }
-      const dstDaylight = document.documentElement.classList.contains('light') ? 1 : 0
-      curDaylight += (dstDaylight - curDaylight) * (1 - Math.exp(-dt * 5.0))
+      const wantLight = document.documentElement.classList.contains('light')
+      if (wantLight) ensureDawn()
+      else ensureDark()
+      // Only crossfade once the target texture has finished decoding so there's zero dark flash
+      const dstDaylight = wantLight && dawnLoaded ? 1 : !wantLight && darkLoaded ? 0 : curDaylight
+      curDaylight += (dstDaylight - curDaylight) * (1 - Math.exp(-dt * 6.0))
       curBilateral += (bilateralRef.current - curBilateral) * mixK
       const dstPortal = enteringRef.current ? 1 : 0
       curPortal += (dstPortal - curPortal) * (1 - Math.exp(-dt * 6.5))
@@ -638,12 +686,13 @@ export function HallWebgl({
       gl.useProgram(program)
       gl.bindVertexArray(vao)
 
+      const fallbackTex = darkHandle?.tex ?? dawnHandle?.tex ?? null
       gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, darkTex)
+      gl.bindTexture(gl.TEXTURE_2D, darkHandle?.tex ?? fallbackTex)
       gl.uniform1i(uHallDark, 0)
 
       gl.activeTexture(gl.TEXTURE1)
-      gl.bindTexture(gl.TEXTURE_2D, dawnTex)
+      gl.bindTexture(gl.TEXTURE_2D, dawnHandle?.tex ?? fallbackTex)
       gl.uniform1i(uHallDawn, 1)
 
       gl.uniform1f(uTime, t)
@@ -668,13 +717,13 @@ export function HallWebgl({
     return () => {
       disposed = true
       cancelAnimationFrame(raf)
-      darkHandle.cancel()
-      dawnHandle.cancel()
+      darkHandle?.cancel()
+      dawnHandle?.cancel()
       ro?.disconnect()
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerdown', onPointerDown)
-      if (darkTex) gl.deleteTexture(darkTex)
-      if (dawnTex) gl.deleteTexture(dawnTex)
+      if (darkHandle?.tex) gl.deleteTexture(darkHandle.tex)
+      if (dawnHandle?.tex) gl.deleteTexture(dawnHandle.tex)
       if (vao) gl.deleteVertexArray(vao)
       gl.deleteProgram(program)
       readyCbRef.current?.(false)

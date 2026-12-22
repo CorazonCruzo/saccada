@@ -6,6 +6,7 @@ import { playBrassDetent } from '@/features/audio/brassDetent'
 import { useTranslation } from '@/shared/lib/i18n'
 import { Mandala } from '@/shared/ui/ornaments'
 import { isAtlantis } from '@/shared/config/edition'
+import { shouldEnableWebglHall } from '@/shared/lib/deviceTier'
 import { useDialSwipe } from './useDialSwipe'
 import { useHallParallax } from './useHallParallax'
 import { HallAtmosphere } from './HallAtmosphere'
@@ -63,7 +64,9 @@ export function PracticeDial({ index, paused, entering = false, onPreview, onHal
   const dialRef = useRef<HTMLDivElement>(null)
   const quiet = useQuietDial(paused)
   const [webglReady, setWebglReady] = useState(false)
-  useHallParallax(dialRef, isAtlantis && !paused && !quiet)
+  const [degraded, setDegraded] = useState(false)
+  const allowRichHall = isAtlantis && shouldEnableWebglHall() && !degraded
+  useHallParallax(dialRef, allowRichHall && !paused && !quiet)
   const count = allPatterns.length
   const prev = allPatterns[(index + count - 1) % count]
   const next = allPatterns[(index + 1) % count]
@@ -80,7 +83,7 @@ export function PracticeDial({ index, paused, entering = false, onPreview, onHal
 
   return (
     <div ref={dialRef} className="instrument" data-paused={paused} data-quiet={quiet || undefined} {...(isAtlantis && swipe)}>
-      {isAtlantis && !paused && !quiet && (
+      {allowRichHall && !paused && !quiet && (
         <HallWebgl
           tone={selectedPattern.binduColor}
           fireStyle={selectedPattern.visual === 'flame' ? fireStyle : undefined}
@@ -89,9 +92,13 @@ export function PracticeDial({ index, paused, entering = false, onPreview, onHal
           entering={entering}
           active
           onReady={handleWebglReady}
+          onDegrade={() => {
+            setDegraded(true)
+            handleWebglReady(false)
+          }}
         />
       )}
-      {isAtlantis && (!webglReady || paused || quiet) && (
+      {allowRichHall && (!webglReady || paused || quiet) && (
         <HallAtmosphere
           tone={selectedPattern.binduColor}
           fireStyle={selectedPattern.visual === 'flame' ? fireStyle : undefined}
