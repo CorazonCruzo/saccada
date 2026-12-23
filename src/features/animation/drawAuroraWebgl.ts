@@ -1,12 +1,11 @@
 import { getFireProgram, prepareFireViewport } from './fireWebglContext'
 
 /**
- * WebGL2 GPU renderer for Aurora ("spire") — an otherworldly, jewel-deep
- * intergalactic aurora & liquid celestial silk portal sharing the single fire
- * WebGL2 context. Features slow-breathing 3D magnetic-folded gossamer ribbons
- * in bioluminescent emerald, sapphire, royal amethyst, orchid-rose, and opal
- * champagne-gold, Fresnel fold brightening, deep velvet spiral cosmos, and
- * razor-crisp JWST diffraction stars.
+ * WebGL2 GPU renderer for Aurora ("spire") — a transcendent, otherworldly
+ * celestial auroral corona & polar cathedral of light. Grand, slow-breathing
+ * sweeping curtains of crisp vertical organ-pipe light rays radiating upward
+ * through bioluminescent emerald, glacial cyan, royal amethyst, and ethereal
+ * orchid-rose into a deep velvet starry cosmos (zero wriggling tubes, zero fog).
  */
 
 const FRAG = `#version 300 es
@@ -17,8 +16,6 @@ out vec4 fragColor;
 
 uniform float uTime;
 uniform float uDaylight;
-
-const float PI = 3.14159265359;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -48,57 +45,55 @@ float fbm(vec2 p) {
   mat2 m = mat2(0.80, -0.60, 0.60, 0.80);
   for (int i = 0; i < 4; i++) {
     v += a * noise2(p);
-    p = m * p * 2.04 + vec2(11.7, -6.9);
+    p = m * p * 2.02 + vec2(9.7, -6.3);
     a *= 0.5;
   }
   return v;
 }
 
-// Chromatic-preserving filmic rolloff: keeps jewel-rich emerald/amethyst/rose even in bright folds
+// Smooth chromatic-preserving filmic tone curve keeping rich jewel saturation
 vec3 jewelTone(vec3 x) {
   float peak = max(x.r, max(x.g, x.b));
   if (peak < 0.0001) return vec3(0.0);
   float mapped = (peak * (2.35 * peak + 0.04)) / (peak * (2.25 * peak + 0.62) + 0.14);
   vec3 chrom = x * (mapped / peak);
-  // Gentle natural incandescence only at very highest energy knots (preserves color richness!)
-  float hot = smoothstep(0.82, 1.55, peak);
-  return clamp(mix(chrom, vec3(0.94, 0.99, 1.00), hot * 0.28), 0.0, 1.0);
+  float hot = smoothstep(0.88, 1.70, peak);
+  return clamp(mix(chrom, vec3(0.93, 0.99, 1.00), hot * 0.24), 0.0, 1.0);
 }
 
-// Pin-sharp 3-layer cosmic starfield with radiant 4-point JWST diffraction stars
+// Crisp multi-layer deep-space starfield with delicate 4-point JWST diffraction stars
 vec3 starfield(vec2 uv, float t) {
   vec3 acc = vec3(0.0);
   for (int layer = 0; layer < 3; layer++) {
     float fl = float(layer);
-    float dir = layer == 1 ? -1.0 : 1.0;
-    vec2 p = rot2(t * (0.007 + fl * 0.004) * dir) * uv;
-    float scale = layer == 0 ? 6.8 : layer == 1 ? 13.5 : 22.5;
+    vec2 p = rot2(t * (0.0045 + fl * 0.0025) * (layer == 1 ? -1.0 : 1.0)) * uv;
+    float scale = layer == 0 ? 6.8 : layer == 1 ? 13.8 : 23.5;
     vec2 gv = p * scale;
     vec2 id = floor(gv);
     vec2 f = fract(gv) - 0.5;
     float rnd = hash21(id + fl * 53.7);
-    float thresh = layer == 0 ? 0.74 : layer == 1 ? 0.73 : 0.70;
+    float thresh = layer == 0 ? 0.74 : layer == 1 ? 0.72 : 0.68;
     if (rnd > thresh) {
       vec2 off = (vec2(hash21(id + 13.7), hash21(id + 79.3)) - 0.5) * 0.66;
       vec2 df = f - off;
       float d = length(df);
-      float twinkle = 0.56 + 0.44 * sin(t * (0.58 + rnd * 1.3) + rnd * 41.0);
-      float core = smoothstep(layer == 0 ? 0.046 : layer == 1 ? 0.030 : 0.022, 0.0, d);
-      float halo = exp(-d * (15.0 + fl * 7.0)) * (0.40 - fl * 0.09);
+      float twinkle = 0.60 + 0.40 * sin(t * (0.55 + rnd * 1.1) + rnd * 41.0);
+      float core = smoothstep(layer == 0 ? 0.044 : layer == 1 ? 0.028 : 0.020, 0.0, d);
+      float halo = exp(-d * (16.0 + fl * 7.0)) * (0.36 - fl * 0.08);
 
       float spike = 0.0;
       if (layer == 0 && rnd > 0.895) {
-        vec2 sr = rot2(0.7854 + sin(t * 0.08) * 0.06) * df;
-        float sx = exp(-abs(sr.y) * 82.0) * exp(-abs(sr.x) * 7.5);
-        float sy = exp(-abs(sr.x) * 82.0) * exp(-abs(sr.y) * 7.5);
-        spike = (sx + sy) * 1.10;
+        vec2 sr = rot2(0.7854) * df;
+        float sx = exp(-abs(sr.y) * 86.0) * exp(-abs(sr.x) * 7.8);
+        float sy = exp(-abs(sr.x) * 86.0) * exp(-abs(sr.y) * 7.8);
+        spike = (sx + sy) * 1.08;
       }
 
       vec3 tint = rnd > 0.93
-        ? vec3(0.48, 1.00, 0.96)
-        : rnd > 0.86 ? vec3(1.00, 0.66, 0.98)
-        : rnd > 0.80 ? vec3(1.00, 0.91, 0.72)
-        : vec3(0.84, 0.92, 1.00);
+        ? vec3(0.50, 1.00, 0.96)
+        : rnd > 0.86 ? vec3(1.00, 0.70, 0.98)
+        : rnd > 0.80 ? vec3(1.00, 0.92, 0.74)
+        : vec3(0.85, 0.93, 1.00);
       acc += tint * (core * core * 1.65 + halo + spike) * twinkle * (1.0 - fl * 0.24);
     }
   }
@@ -106,70 +101,72 @@ vec3 starfield(vec2 uv, float t) {
 }
 
 /**
- * Single sculptural 3D-folded celestial silk aurora ribbon:
- * - Curved magnetic-field spine with double domain-warped fluid drift
- * - Razor-crisp glowing lower ionization filament + gossamer streaming veil with fine plasma threads
- * - Physical Fresnel fold brightening where the silk ribbon curves edge-on along the sightline
+ * Grand celestial polar aurora curtain:
+ * - Monumental, almost-still sweeping celestial arch (zero squirming/wriggling!)
+ * - Crisp, luminous vertical organ-pipe rays fanning toward the upper corona zenith
+ * - Smooth traveling luminosity waves breathing like harp strings of pure light
+ * - Physical altitude emission spectrum: glacier emerald -> cyan -> amethyst -> rose-orchid
  */
-vec3 silkRibbon(
+vec3 polarCurtain(
   vec2 p,
   float t,
   float seed,
-  float angle,
-  vec2 offset,
-  float curv,
-  float veilWidth,
-  vec3 cEdge,
-  vec3 cMid,
-  vec3 cHigh
+  float baseY,
+  float archCurve,
+  float rayHeight,
+  float tilt,
+  float rayDensity,
+  vec3 colBase,
+  vec3 colMid,
+  vec3 colCrown
 ) {
-  vec2 q = rot2(angle) * (p - offset);
+  vec2 q = rot2(tilt) * p;
 
-  // Hypnotic slow organic flow along the ribbon spine
-  float flow1 = fbm(vec2(q.x * 1.28 + t * 0.16 + seed * 3.7, q.y * 0.92 - t * 0.09 + seed * 1.9));
-  float flow2 = fbm(vec2(q.x * 2.35 - t * 0.13 + flow1 * 1.45, q.y * 1.60 + t * 0.10 + seed * 5.3));
+  // Monumental, serene sweeping polar horizon arc (glacial slow drift, zero worm wiggle!)
+  float grandArc = baseY
+    + archCurve * q.x * q.x
+    + 0.055 * sin(q.x * 1.45 + t * 0.14 + seed * 2.7)
+    + 0.025 * cos(q.x * 2.6 - t * 0.10 + seed * 4.9);
 
-  float spine = curv * q.x * q.x
-    + 0.18 * sin(q.x * (2.2 + seed * 0.16) + t * (0.28 + seed * 0.025) + seed * 2.9)
-    + (flow1 - 0.5) * 0.46
-    + (flow2 - 0.5) * 0.22;
+  float dy = q.y - grandArc;
 
-  float spineDx = 2.0 * curv * q.x
-    + 0.18 * (2.2 + seed * 0.16) * cos(q.x * (2.2 + seed * 0.16) + t * (0.28 + seed * 0.025) + seed * 2.9);
-  float foldCaustic = 0.60 + 0.62 * clamp(abs(spineDx) * 1.15 + pow(flow2, 2.0) * 0.70, 0.0, 1.35);
+  // Perspective ray convergence toward an overhead magnetic corona zenith at (0, 1.45)
+  float converge = 1.0 / max(0.32, 1.0 - (q.y - baseY) * 0.52);
+  float u = q.x * converge;
 
-  float dy = (q.y - spine) / veilWidth;
+  // Crisp shimmering organ-pipe light rays (multi-scale vertical magnetic field filaments!)
+  float drift = t * (0.12 + seed * 0.02);
+  float macroEnv = smoothstep(0.16, 0.86, fbm(vec2(u * 2.1 - drift * 0.6 + seed * 3.1, seed * 1.9 + t * 0.03)));
+  float ray1 = pow(0.5 + 0.5 * sin(u * rayDensity + fbm(vec2(u * 2.4 + drift * 0.5, seed)) * 3.8 - t * 0.34), 2.4);
+  float ray2 = pow(0.5 + 0.5 * sin(u * rayDensity * 1.77 - drift * 0.9 + seed * 5.4), 3.0);
+  float ray3 = pow(0.5 + 0.5 * sin(u * rayDensity * 2.95 + drift * 0.4 + seed * 8.1), 3.6);
+  float shafts = 0.24 + 0.76 * clamp(ray1 * 0.58 + ray2 * 0.42 + ray3 * 0.30, 0.0, 1.35);
 
-  // Razor-crisp incandescent ionization filament + delicate rising gossamer plasma veil
-  float lowerCut = smoothstep(-0.045, 0.012, dy);
-  float veil = exp(-max(0.0, dy) * 2.95) * smoothstep(1.42, 0.0, dy);
-  float filamentCore = exp(-pow(dy / 0.022, 2.0));
-  float filamentHalo = exp(-pow(dy / 0.075, 2.0));
+  // Subtle upward-streaming shimmer along each vertical shaft
+  float shimmer = 0.80 + 0.20 * sin(dy * 7.5 - t * 0.95 + u * 4.0);
 
-  // Whisper-fine ionized plasma filaments rising along magnetic field lines
-  float rayU = q.x * (19.0 + seed * 2.2) + flow1 * 9.8 + flow2 * 4.8 + sin(q.y * 2.4 - t * 0.24) * 0.7;
-  float r1 = 0.5 + 0.5 * sin(rayU + t * 0.36);
-  float r2 = 0.5 + 0.5 * sin(rayU * 1.91 - t * 0.28 + seed * 4.1);
-  float r3 = 0.5 + 0.5 * sin(rayU * 3.37 + t * 0.22 + flow1 * 6.0);
-  float rays = 0.14 + 0.86 * pow(r1 * 0.45 + r2 * 0.35 + r3 * 0.20, 1.80);
+  // Traveling luminous harp-wave brightening different curtains softly in turn
+  float tide = 0.48 + 0.52 * sin(u * 1.9 - t * 0.32 + seed * 2.4);
 
-  // Slow traveling shimmer gliding through the silk
-  float wave = 0.74 + 0.26 * sin(q.x * 3.2 - t * 0.62 + flow2 * 4.5);
+  // Real aurora vertical luminance profile:
+  // Soft atmospheric foot -> vivid luminous lower band -> tall gossamer shafts fading into zenith
+  float foot = smoothstep(-0.075, 0.035, dy);
+  float rise = exp(-max(0.0, dy) / rayHeight) * smoothstep(rayHeight * 2.75, 0.0, dy);
+  float brightBand = exp(-pow((dy - 0.025) / 0.068, 2.0)) * 0.92;
 
-  // Graceful tapered ends spanning generously across the cosmic aperture
-  float span = exp(-pow(q.x / 0.72, 2.0)) * smoothstep(0.98, 0.24, length(q));
+  // Altitude spectrum along the vertical shafts
+  float alt = clamp((dy + 0.03) / (rayHeight * 1.45), 0.0, 1.0);
+  vec3 c = alt < 0.38
+    ? mix(colBase, colMid, smoothstep(0.0, 0.38, alt))
+    : mix(colMid, colCrown, smoothstep(0.38, 1.0, alt));
 
-  float alt = clamp(dy * 1.18, 0.0, 1.0);
-  vec3 col = alt < 0.40
-    ? mix(cEdge, cMid, alt / 0.40)
-    : mix(cMid, cHigh, (alt - 0.40) / 0.60);
+  // Pearlescent luminous gleam where the vertical shafts ignite the lower band
+  c = mix(c, vec3(0.86, 1.00, 0.96), clamp(brightBand * shafts * 0.38, 0.0, 0.50));
 
-  vec3 opalescent = mix(cEdge * 1.15 + vec3(0.25), vec3(1.00, 0.94, 0.88), clamp(flow2 * 0.65, 0.0, 0.65));
-  vec3 veilRgb = col * lowerCut * veil * (0.36 + 1.08 * rays);
-  vec3 edgeRgb = mix(cEdge, opalescent, 0.48) * filamentCore * (0.72 + 0.88 * rays)
-               + cEdge * filamentHalo * 0.30 * (0.45 + 0.55 * rays);
-
-  return (veilRgb + edgeRgb) * foldCaustic * wave * span;
+  float span = exp(-q.x * q.x * 1.68);
+  float energy = (foot * rise * (0.35 + 1.15 * shafts) + brightBand * (0.45 + 0.95 * shafts))
+               * (0.42 + 0.78 * macroEnv) * shimmer * tide * span;
+  return c * energy;
 }
 
 void main() {
@@ -180,117 +177,99 @@ void main() {
     return;
   }
 
-  // Dreamlike meditative cosmic drift — slower, weightless, endlessly evolving
-  float t = uTime * 0.36;
-  float breath = 0.5 + 0.5 * sin(uTime * 0.48);
+  // Meditative, serene, celestial pace
+  float t = uTime * 0.52;
+  float slowBreath = 0.5 + 0.5 * sin(uTime * 0.44);
 
-  // Gentle gravitational lens bending distant stars & silk around the portal heart
-  float pull = exp(-r * r * 3.9) * 0.070;
-  vec2 lp = p * (1.0 - pull) + rot2(0.52) * p * pull * 0.34;
-  // Subtle slow celestial counter-rotation so the whole living sculpture turns gracefully in zero-G
-  vec2 silkP = rot2(sin(t * 0.22) * 0.16 + t * 0.035) * lp;
+  // Soft feathered aperture — dissolves cleanly inside the bronze astrolabe lens
+  float edgeMist = (fbm(rot2(t * 0.035) * p * 2.8) - 0.5) * 0.11;
+  float portalMask = smoothstep(0.90, 0.40, r + edgeMist * 0.38);
+  float voidDisc = smoothstep(0.76, 0.28, r + edgeMist * 0.26);
 
-  // Clean feathered edge with zero dusty grey-lavender halo ring
-  float edgeWarp = (fbm(rot2(t * 0.06) * p * 3.0) - 0.5) * 0.14;
-  float portalMask = smoothstep(0.98, 0.38, r + edgeWarp * 0.48);
-  float voidDisc = smoothstep(0.76, 0.28, r + edgeWarp * 0.28);
+  // ── 1. Velvet Deep Polar Cosmos + Delicate Milky Way Dust ──────────────
+  float skyGrad = clamp(p.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 zenithCol  = vec3(0.003, 0.006, 0.026);
+  vec3 horizonCol = vec3(0.008, 0.028, 0.068);
+  vec3 sky = mix(horizonCol, zenithCol, pow(skyGrad, 0.72));
 
-  // ── 1. Deep Velvet Cosmic Abyss + Distant Tilted Spiral Galaxy ─────────
-  vec2 galUv = rot2(-0.44 + sin(t * 0.11) * 0.05) * lp;
-  galUv.y *= 1.58;
-  float gr = length(galUv);
-  float gAng = atan(galUv.y, galUv.x);
-  float swirl = gAng * 2.0 - log(max(0.030, gr)) * 4.2 - t * 0.13;
-  float arms = pow(0.5 + 0.5 * sin(swirl), 2.8);
-  float nebNoise = fbm(rot2(t * 0.035) * galUv * 3.3 + vec2(arms * 0.44, -t * 0.05));
-  float dustLanes = smoothstep(0.30, 0.78, fbm(galUv * 5.0 - vec2(t * 0.025)));
-  float galaxy = arms * exp(-gr * 2.55) * (0.28 + 0.96 * nebNoise) * (0.55 + 0.45 * dustLanes);
+  // Subtle diagonal deep-space galactic dust lane behind the curtains
+  vec2 mw = rot2(-0.58) * p;
+  float mwBand = exp(-mw.y * mw.y * 5.8);
+  float mwDust = fbm(mw * 3.6 + vec2(t * 0.018, -t * 0.012));
+  vec3 mwCol = mix(vec3(0.08, 0.42, 0.76), vec3(0.62, 0.18, 0.84), fbm(mw * 6.0));
+  sky += mwCol * mwBand * mwDust * 0.45;
 
-  // Pure obsidian-midnight & deep royal indigo space (velvety dark, zero muddy grey)
-  vec3 abyss = mix(vec3(0.003, 0.006, 0.026), vec3(0.032, 0.006, 0.088), nebNoise * (1.0 - r * 0.35));
-  vec3 galCol = mix(vec3(0.08, 0.46, 0.84), vec3(0.76, 0.18, 0.88), 0.5 + 0.5 * sin(swirl * 0.5 + nebNoise * 2.2));
-  vec3 spaceCol = (abyss + galCol * galaxy * 0.95) * voidDisc;
+  // Razor-crisp stars & JWST 4-point hero stars shining right through the aurora
+  vec3 stars = starfield(p, uTime * 0.72) * smoothstep(0.93, 0.14, r);
 
-  vec3 stars = starfield(lp, uTime * 0.80) * smoothstep(0.92, 0.16, r);
+  // ── 2. Three Majestic Shimmering Polar Aurora Borealis Curtains ────────
+  // Curtain 1 (high cosmic crown): tall royal amethyst & ethereal orchid-rose shafts reaching zenith
+  vec3 cCrown = polarCurtain(
+    p, t, 1.2, -0.02, -0.26, 0.52, 0.07, 17.5,
+    vec3(0.14, 0.84, 1.00),
+    vec3(0.58, 0.24, 1.00),
+    vec3(1.00, 0.30, 0.80)
+  ) * 1.10;
 
-  // ── 2. Six Sculptural Jewel-Toned Interwoven Celestial Silk Ribbons ────
-  vec3 silk = vec3(0.0);
+  // Curtain 2 (hero cathedral curtain): electric glacier-emerald base streaming into cyan & deep violet rays
+  vec3 cHero = polarCurtain(
+    p, t, 2.8, -0.22, -0.34, 0.48, -0.05, 22.0,
+    vec3(0.04, 1.00, 0.68),
+    vec3(0.10, 0.88, 1.00),
+    vec3(0.64, 0.26, 1.00)
+  ) * 1.38;
 
-  // Ribbon 1 (celestial orchid & royal violet crown): vivid magenta-rose-amethyst drapery
-  silk += silkRibbon(
-    silkP, t, 1.3, 0.42, vec2(-0.04, 0.16), -0.26, 0.44,
-    vec3(0.96, 0.30, 0.88), vec3(0.62, 0.22, 1.00), vec3(0.24, 0.52, 1.00)
-  ) * 0.98;
+  // Curtain 3 (ethereal low-horizon whisper): luminous aquamarine-gold-orchid foreground veil
+  vec3 cFront = polarCurtain(
+    p, t, 4.6, -0.36, -0.20, 0.36, 0.11, 26.5,
+    vec3(0.12, 1.00, 0.80),
+    vec3(0.46, 0.74, 1.00),
+    vec3(0.98, 0.36, 0.86)
+  ) * 0.92;
 
-  // Ribbon 2 (hero bioluminescent glacier-emerald): iconic aurora emerald -> cyan -> sapphire
-  silk += silkRibbon(
-    silkP, t, 2.7, -0.20, vec2(0.02, -0.04), -0.22, 0.38,
-    vec3(0.04, 1.00, 0.70), vec3(0.10, 0.84, 1.00), vec3(0.48, 0.24, 1.00)
-  ) * 1.06;
+  // Delicate arctic-water shimmer along the very bottom arc of the lens
+  float reflMask = smoothstep(-0.26, -0.60, p.y) * smoothstep(0.84, 0.36, r);
+  float reflRipples = 0.55 + 0.45 * sin(p.y * 54.0 + t * 0.8 + noise2(p * 8.0) * 2.5);
+  vec3 arcticMirror = mix(vec3(0.06, 0.92, 0.78), vec3(0.66, 0.28, 0.98), 0.5 + 0.5 * sin(p.x * 3.0 - t * 0.22))
+    * reflMask * reflRipples * 0.32;
 
-  // Ribbon 3 (amethyst-rose counter-swirl): glowing ultraviolet & orchid silk weaving through center
-  silk += silkRibbon(
-    silkP, t, 4.1, 0.56, vec2(0.06, -0.14), 0.25, 0.36,
-    vec3(0.74, 0.34, 1.00), vec3(1.00, 0.34, 0.82), vec3(0.26, 0.88, 1.00)
-  ) * 0.94;
+  vec3 aurora = cCrown + cHero + cFront + arcticMirror;
 
-  // Ribbon 4 (lower glacier-aquamarine cradle): rising from below in electric mint & sapphire
-  silk += silkRibbon(
-    silkP, t, 5.6, -0.58, vec2(-0.08, -0.18), 0.30, 0.34,
-    vec3(0.06, 0.98, 0.68), vec3(0.18, 0.90, 1.00), vec3(0.66, 0.26, 1.00)
-  ) * 0.82;
-
-  // Ribbon 5 (inverted deep sapphire & rose veil): graceful lower mirror fold
-  silk += silkRibbon(
-    silkP, t, 7.2, 2.84, vec2(0.02, -0.05), -0.24, 0.38,
-    vec3(0.22, 0.78, 1.00), vec3(0.74, 0.24, 1.00), vec3(1.00, 0.36, 0.76)
-  ) * 0.74;
-
-  // Ribbon 6 (delicate opal champagne-gold stardust thread): echoes the golden astrolabe!
-  silk += silkRibbon(
-    silkP, t, 8.9, -0.12, vec2(0.0, 0.05), -0.18, 0.22,
-    vec3(1.00, 0.86, 0.58), vec3(0.32, 0.98, 0.90), vec3(0.84, 0.40, 1.00)
-  ) * 0.56;
-
-  // ── 3. Whisper-Fine Iridescent Lens Arc + Serene Distant Pulsar Star ───
+  // ── 3. Subtle Astral Rim & Serene Breathing Polaris Core ───────────────
   float ang = atan(p.y, p.x);
-  float haloWave = 0.5 + 0.5 * sin(ang * 2.0 - t * 0.40 + edgeWarp * 5.0);
-  float haloRing = exp(-pow((r - 0.68 + edgeWarp * 0.14) / 0.032, 2.0)) * (0.24 + 0.76 * haloWave);
-  vec3 haloCol = mix(
-    vec3(0.08, 1.00, 0.82),
-    vec3(0.96, 0.36, 0.92),
-    0.5 + 0.5 * cos(ang * 2.0 + t * 0.28)
-  );
+  float rimWave = 0.5 + 0.5 * sin(ang * 2.0 - t * 0.20 + edgeMist * 4.0);
+  float rimArc = exp(-pow((r - 0.69 + edgeMist * 0.10) / 0.036, 2.0)) * (0.18 + 0.62 * rimWave);
+  vec3 rimCol = mix(vec3(0.08, 1.00, 0.82), vec3(0.88, 0.34, 1.00), 0.5 + 0.5 * cos(ang * 2.0 + t * 0.16));
 
-  // Calm tiny crystalline astral star at center (meditative Trataka anchor without fogging the silk)
-  float pulse = 0.84 + 0.16 * breath;
-  float coreGlow = exp(-r * r * 42.0) * pulse;
-  float corePin = exp(-r * r * 210.0) * pulse;
-  vec2 sr = rot2(t * 0.07 + 0.7854) * p;
-  float crossStar = (exp(-abs(sr.y) * 92.0) * exp(-abs(sr.x) * 8.5)
-                   + exp(-abs(sr.x) * 92.0) * exp(-abs(sr.y) * 8.5)) * smoothstep(0.28, 0.0, r) * 0.62 * pulse;
+  // Calm tiny Polaris gaze star resting peacefully amidst the vertical light rays
+  float pulse = 0.85 + 0.15 * slowBreath;
+  float starHalo = exp(-r * r * 55.0) * pulse;
+  float starPin  = exp(-r * r * 320.0) * pulse;
+  vec2 sr = rot2(0.7854) * p;
+  float starCross = (exp(-abs(sr.y) * 110.0) * exp(-abs(sr.x) * 10.0)
+                   + exp(-abs(sr.x) * 110.0) * exp(-abs(sr.y) * 10.0)) * smoothstep(0.22, 0.0, r) * 0.62 * pulse;
 
-  vec3 raw = spaceCol
-    + stars * 1.48
-    + silk * 1.12
-    + haloCol * haloRing * 0.42
-    + vec3(0.38, 0.96, 0.96) * coreGlow * 0.28
-    + vec3(0.98, 0.99, 1.00) * (corePin * 0.92 + crossStar);
+  vec3 raw = sky * voidDisc
+    + stars * 1.55
+    + aurora * 1.16
+    + rimCol * rimArc * 0.32
+    + vec3(0.54, 1.00, 0.96) * starHalo * 0.20
+    + vec3(0.98, 0.99, 1.00) * (starPin * 0.85 + starCross);
 
   vec3 col = jewelTone(raw);
 
-  // Deep jewel midnight window against luminous ivory Dawn theme
+  // Preserve deep polar night jewel contrast on sunlit Dawn theme
   if (uDaylight > 0.5) {
-    vec3 jewel = mix(vec3(0.012, 0.020, 0.082), col, 0.96);
-    col = mix(col, jewel, smoothstep(0.80, 0.34, r) * 0.64);
+    vec3 jewel = mix(vec3(0.008, 0.015, 0.062), col, 0.96);
+    col = mix(col, jewel, smoothstep(0.82, 0.34, r) * 0.68);
   }
 
-  float silkLuma = clamp(max(silk.r, max(silk.g, silk.b)) * 0.98, 0.0, 1.0);
+  float auroraLuma = clamp(max(aurora.r, max(aurora.g, aurora.b)) * 0.95, 0.0, 1.0);
   float alpha = clamp(
     voidDisc * (0.94 + 0.04 * uDaylight)
-      + silkLuma * 0.96
-      + haloRing * 0.38
-      + coreGlow * 0.40
+      + auroraLuma * 0.95
+      + rimArc * 0.32
+      + starHalo * 0.32
       + length(stars) * 0.48,
     0.0,
     1.0
