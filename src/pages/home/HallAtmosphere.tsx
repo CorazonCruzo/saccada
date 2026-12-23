@@ -132,7 +132,7 @@ export function HallAtmosphere({ tone, fireStyle, active }: HallAtmosphereProps)
 
       const dt = Math.min(0.1, Math.max(0.001, (now - prevNow) / 1000))
       prevNow = now
-      const t = (now - start) / 1000
+      const t = Math.max(0, (now - start) / 1000)
       const mix = 1 - Math.exp(-dt * 3.4)
       const target = targetRef.current
       lerpRgb(curPrimary, target.primary, mix)
@@ -271,9 +271,9 @@ export function HallAtmosphere({ tone, fireStyle, active }: HallAtmosphereProps)
 
         // 4c. Slow concentric perspective ripples spreading across the water surface
         for (let i = 0; i < 3; i++) {
-          const phase = ((t * 0.14 + i / 3) % 1)
-          const rxRad = width * (0.09 + phase * 0.36)
-          const ryRad = rxRad * 0.085
+          const phase = (((t * 0.14 + i / 3) % 1) + 1) % 1
+          const rxRad = Math.max(1, width * (0.09 + phase * 0.36))
+          const ryRad = Math.max(1, rxRad * 0.085)
           const rippleY = waterY + 10 + phase * waterDepth * 0.22
           const alpha = (daylight ? 0.14 : 0.18) * Math.sin(phase * Math.PI) * (1 - phase * 0.35)
           ctx.strokeStyle = `rgba(${r2},${g2},${b2},${alpha})`

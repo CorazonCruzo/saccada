@@ -3,9 +3,9 @@ import { isLowPowerDevice } from '@/shared/lib/deviceTier'
 
 /**
  * Smoothly drives `--px` and `--py` (-1..1) CSS custom properties on the
- * Atlantis hall section using viscous two-stage exponential fluid smoothing
- * (guaranteed unconditionally stable at any frame rate, silky aquatic glide
- * with zero selfie-stick twitch and unmistakable look-around responsiveness).
+ * Atlantis hall section using a 3-stage C2-continuous aquatic fluid filter
+ * (zero velocity jump, zero acceleration jerk, silky underwater momentum,
+ * unconditionally stable at 15..240 Hz).
  */
 export function useHallParallax(ref: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
@@ -16,42 +16,50 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
     const host = el.closest<HTMLElement>('.quick-practice') ?? el
     let targetX = 0
     let targetY = 0
-    let midX = 0
-    let midY = 0
+    let s1X = 0
+    let s1Y = 0
+    let s2X = 0
+    let s2Y = 0
     let curX = 0
     let curY = 0
     let prevNow = 0
     let raf = 0
 
-    // Two-stage cascaded exponential damper = C1-smooth aquatic inertia
-    // (zero velocity jump on frame 1, unconditionally stable at 15..240 Hz!)
+    // Three-stage cascaded exponential inertia = C2-smooth aquatic look-around:
+    // silky gentle start, deep fluid glide, weightless buoyant settle.
     const tick = (now: number) => {
-      const dt = prevNow ? Math.min(0.12, Math.max(0.004, (now - prevNow) / 1000)) : 1 / 60
+      const dt = prevNow ? Math.min(0.1, Math.max(0.003, (now - prevNow) / 1000)) : 1 / 60
       prevNow = now
 
-      const k1 = 1 - Math.exp(-dt * 6.5)
-      const k2 = 1 - Math.exp(-dt * 4.8)
-      midX += (targetX - midX) * k1
-      midY += (targetY - midY) * k1
-      curX += (midX - curX) * k2
-      curY += (midY - curY) * k2
+      const k1 = 1 - Math.exp(-dt * 4.6)
+      const k2 = 1 - Math.exp(-dt * 3.5)
+      const k3 = 1 - Math.exp(-dt * 3.1)
 
-      host.style.setProperty('--px', curX.toFixed(4))
-      host.style.setProperty('--py', curY.toFixed(4))
+      s1X += (targetX - s1X) * k1
+      s1Y += (targetY - s1Y) * k1
+      s2X += (s1X - s2X) * k2
+      s2Y += (s1Y - s2Y) * k2
+      curX += (s2X - curX) * k3
+      curY += (s2Y - curY) * k3
+
+      host.style.setProperty('--px', curX.toFixed(5))
+      host.style.setProperty('--py', curY.toFixed(5))
 
       const moving =
-        Math.abs(targetX - curX) > 0.0008 ||
-        Math.abs(targetY - curY) > 0.0008 ||
-        Math.abs(midX - curX) > 0.0008 ||
-        Math.abs(midY - curY) > 0.0008
+        Math.abs(targetX - curX) > 0.00015 ||
+        Math.abs(targetY - curY) > 0.00015 ||
+        Math.abs(s1X - curX) > 0.00015 ||
+        Math.abs(s1Y - curY) > 0.00015 ||
+        Math.abs(s2X - curX) > 0.00015 ||
+        Math.abs(s2Y - curY) > 0.00015
 
       if (moving) {
         raf = requestAnimationFrame(tick)
       } else {
-        midX = curX = targetX
-        midY = curY = targetY
-        host.style.setProperty('--px', curX.toFixed(4))
-        host.style.setProperty('--py', curY.toFixed(4))
+        s1X = s2X = curX = targetX
+        s1Y = s2Y = curY = targetY
+        host.style.setProperty('--px', curX.toFixed(5))
+        host.style.setProperty('--py', curY.toFixed(5))
         prevNow = 0
         raf = 0
       }
@@ -69,8 +77,8 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
       const h = window.innerHeight || 1
       const rawX = (clientX / w) * 2 - 1
       const rawY = (clientY / h) * 2 - 1
-      targetX = Math.tanh(rawX * 1.15)
-      targetY = Math.tanh(rawY * 0.75) * 0.5
+      targetX = Math.tanh(rawX * 1.25)
+      targetY = Math.tanh(rawY * 0.95) * 0.68
       schedule()
     }
 
@@ -91,8 +99,8 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
 
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma == null || e.beta == null) return
-      targetX = Math.tanh((e.gamma / 32) * 0.95)
-      targetY = Math.tanh(((e.beta - 45) / 36) * 0.6) * 0.38
+      targetX = Math.tanh((e.gamma / 28) * 1.1)
+      targetY = Math.tanh(((e.beta - 45) / 32) * 0.8) * 0.55
       schedule()
     }
 

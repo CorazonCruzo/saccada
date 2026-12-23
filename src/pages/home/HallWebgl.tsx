@@ -155,14 +155,21 @@ void main() {
 
   // Clean 3D perspective camera yaw/look-around ("плавно озираемся в воде"):
   // True pinhole-camera homography keeps every vertical carved stone edge
-  // 100% razor-sharp with zero diagonal shearing while naturally turning your view.
-  float floatBreath = sin(uTime * 0.48) * 0.0024;
+  // 100% razor-sharp with zero diagonal shearing while giving an unmistakable,
+  // silky underwater sense of gently turning and taking in the sanctuary.
+  float floatBreath = sin(uTime * 0.52) * 0.0040 + cos(uTime * 0.31) * 0.0016;
+  float floatDriftX = sin(uTime * 0.27) * 0.0024;
   vec2 centered = uv - vec2(0.5, HORIZON);
-  float yaw = uParallax.x * 0.072;
-  float persp = 1.0 - centered.x * yaw;
+  // Subtle buoyant shoulder roll (0.45 deg max) as you gently turn in water
+  float roll = uParallax.x * -0.0085 + sin(uTime * 0.37) * 0.0022;
+  float cR = cos(roll);
+  float sR = sin(roll);
+  vec2 rc = vec2(centered.x * cR - centered.y * sR, centered.x * sR + centered.y * cR);
+  float yaw = uParallax.x * 0.115;
+  float persp = 1.0 - rc.x * yaw;
   vec2 pUv = vec2(
-    0.5 + (centered.x * 0.918 + uParallax.x * 0.032) / persp,
-    HORIZON + (centered.y * 0.942 + uParallax.y * 0.016 + floatBreath) / persp
+    0.5 + (rc.x * 0.875 + uParallax.x * 0.044 + floatDriftX) / persp,
+    HORIZON + (rc.y * 0.905 + uParallax.y * 0.024 + floatBreath) / persp
   );
 
   // Steady gravitational waterline with gentle buoyant breathing
@@ -191,8 +198,8 @@ void main() {
   if (waterMask > 0.001) {
     float wy = max(0.012, pUv.y - horizonY);
     float perspZ = 0.26 / wy;
-    // Perspective water coordinates shift subtly with your gaze yaw
-    vec2 wp = vec2((pUv.x - 0.5) * aspect * perspZ * 0.92 + uParallax.x * 0.28, perspZ);
+    // Perspective water coordinates sweep naturally with your gaze yaw
+    vec2 wp = vec2((pUv.x - 0.5) * aspect * perspZ * 0.92 + uParallax.x * 0.72, perspZ);
 
     vec3 wf = waterField(wp, pUv, uTime);
     float hC = wf.x;
@@ -216,14 +223,14 @@ void main() {
     waterBase += refVein * veinTint * (0.22 + 0.58 * energyPulse) * mix(0.68, 0.28, uDaylight);
 
     // Liquid mirror reflection column locked under the floating astrolabe
-    float orbCenterX = 0.5 + uParallax.x * 0.018;
+    float orbCenterX = 0.5 + uParallax.x * 0.026;
     float colWidth = 0.048 + wy * 0.36;
     float distCenter = (pUv.x - orbCenterX + grad.x * (0.036 + wy * 0.068)) / colWidth;
     float mirrorColumn = exp(-distCenter * distCenter * 2.1) * exp(-wy * 2.4);
 
-    // Fresnel specular sparkles dancing across the moving wave crests
+    // Fresnel specular sparkles travel optically across wave crests as you look around
     vec3 N = normalize(vec3(-grad.x * 0.45, 1.0, -grad.y * 0.52));
-    vec3 V = normalize(vec3((pUv.x - 0.5) * 0.5, 0.28 + wy * 0.55, 1.0));
+    vec3 V = normalize(vec3((pUv.x - 0.5) * 0.55 - uParallax.x * 0.34, 0.28 + wy * 0.55 - uParallax.y * 0.14, 1.0));
     vec3 L = normalize(vec3((orbCenterX - pUv.x) * 0.85, 0.34, -0.9));
     vec3 H = normalize(L + V);
     float spec = pow(max(0.0, dot(N, H)), 28.0) * (0.42 + 0.58 * mirrorColumn);
@@ -245,7 +252,7 @@ void main() {
   }
 
   // ── 3. Volumetric Cathedral Skylight Rays + Practice Aura ───────────────
-  vec2 orbUv = vec2(0.5 - uParallax.x * 0.010, 0.37 - uParallax.y * 0.006);
+  vec2 orbUv = vec2(0.5 - uParallax.x * 0.018, 0.37 - uParallax.y * 0.014);
   vec2 dOrb = (uv - orbUv) * vec2(aspect, 1.0);
   float orbDist = length(dOrb);
 
@@ -253,7 +260,7 @@ void main() {
   float aura = exp(-orbDist * orbDist * 4.8) * breathe;
   col += mix(uPrimary, uSecondary, smoothstep(0.12, 0.55, orbDist)) * aura * mix(0.32, 0.18, uDaylight);
 
-  vec2 skyOrigin = vec2(0.5 - uParallax.x * 0.032, -0.18);
+  vec2 skyOrigin = vec2(0.5 - uParallax.x * 0.044, -0.18);
   vec2 toSky = uv - skyOrigin;
   float rayAngle = atan(toSky.x * aspect, max(0.01, toSky.y));
   float rayPattern = 0.5 + 0.5 * sin(rayAngle * 7.5 + sin(uTime * 0.22) * 0.55);
@@ -269,7 +276,7 @@ void main() {
     float zDepth = 0.42 + fl * 0.45;
     float scale = mix(13.0, 7.5, fl);
     vec2 spUv = vec2(uv.x * aspect, uv.y) * scale;
-    spUv += vec2(uParallax.x * zDepth * 1.45, uParallax.y * zDepth * 0.75);
+    spUv += vec2(uParallax.x * zDepth * 2.35, uParallax.y * zDepth * 1.25);
     spUv.y += uTime * (0.14 + fl * 0.10);
     spUv.x += sin(uTime * 0.35 + fl * 2.1 + floor(spUv.y) * 0.7) * 0.18;
 
@@ -553,7 +560,7 @@ export function HallWebgl({
       lastTrailAt = now
       lastTrailX = e.clientX
       lastTrailY = e.clientY
-      pushRipple(nx, Math.max(0.63, ny), 0.58)
+      pushRipple(nx, Math.max(0.63, ny), 0.78)
     }
     const onPointerDown = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
@@ -612,7 +619,7 @@ export function HallWebgl({
         }
       }
 
-      const t = (now - start) / 1000
+      const t = Math.max(0, (now - start) / 1000)
       clockRef.current = t
 
       const mixK = 1 - Math.exp(-dt * 3.2)

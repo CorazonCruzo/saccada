@@ -439,7 +439,8 @@
 }
 .instrument .gaze-path {
   width: 68%; height: 68%; pointer-events: none;
-  transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -4px), 0);
+  transform: translate3d(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -8px), 0);
+  will-change: transform;
 }
 [data-fire] .gaze-path { width: 100%; height: 100%; }
 .quick-practice:not([data-motion=fixation]) .mandala { opacity: .82; }
@@ -452,7 +453,8 @@
   height: var(--size);
   inset: 50% auto auto 50%;
   translate: -50% -50%;
-  transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -6px), 0) perspective(1050px) rotateY(calc(var(--px, 0) * 8.5deg)) rotateX(calc(var(--py, 0) * -4.2deg));
+  transform: translate3d(calc(var(--px, 0) * -26px), calc(var(--py, 0) * -12px), 0) perspective(960px) rotateY(calc(var(--px, 0) * 14deg)) rotateX(calc(var(--py, 0) * -7.5deg));
+  will-change: transform;
   background: radial-gradient(closest-side, #061018ac 29%, #0714174f 62%, transparent 96%);
 }
 .instrument .armillary::before {
@@ -513,7 +515,8 @@
   position: absolute;
   top: calc(100% + 13px);
   left: 50%;
-  translate: calc(-50% + var(--px, 0) * -14px) -50%;
+  translate: calc(-50% + var(--px, 0) * -26px) calc(-50% + var(--py, 0) * -6px);
+  will-change: translate;
   width: calc(1.73 * var(--size));
   aspect-ratio: 11;
   pointer-events: none;
