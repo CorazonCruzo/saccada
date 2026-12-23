@@ -362,6 +362,7 @@
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
+  --dial-tilt: translate3d(calc(var(--px, 0) * -26px), calc(var(--py, 0) * -12px), 0) perspective(960px) rotateY(calc(var(--px, 0) * 14deg)) rotateX(calc(var(--py, 0) * -7.5deg));
   --metal: #fdd194;
   --muted: #e5e2d9;
   --panel: #090e15aa;
@@ -429,7 +430,16 @@
 }
 .instrument .hero-preview:hover .expand { color: var(--facet-ink); }
 .instrument .hero-preview:hover .expand::after { filter: brightness(1.15); }
-.instrument .dial-stops { inset: 0; margin: auto; }
+.instrument .dial-stops {
+  inset: 0;
+  margin: auto;
+  transform: var(--dial-tilt);
+  transition: scale .42s cubic-bezier(.16,1,.3,1);
+  will-change: transform;
+}
+.instrument:has(.hero-preview:is(:hover,:focus-visible)) .dial-stops {
+  scale: 1.016;
+}
 .instrument .dial-stops input { color: #a4dacf; }
 .instrument .dial-stops input:checked { color: #ffce7e; }
 .instrument .dial-stops input::before { box-shadow: 0 0 4px 1px #113333; }
@@ -453,7 +463,7 @@
   height: var(--size);
   inset: 50% auto auto 50%;
   translate: -50% -50%;
-  transform: translate3d(calc(var(--px, 0) * -26px), calc(var(--py, 0) * -12px), 0) perspective(960px) rotateY(calc(var(--px, 0) * 14deg)) rotateX(calc(var(--py, 0) * -7.5deg));
+  transform: var(--dial-tilt);
   will-change: transform;
   background: radial-gradient(closest-side, #061018ac 29%, #0714174f 62%, transparent 96%);
 }
@@ -701,8 +711,8 @@ main:has(.instrument[data-quiet]) .practice-card .practice-art { mask-image: non
 .light .practice-ring .armillary { color: #8a601d; }
 @media (prefers-reduced-motion: reduce) {
   .instrument .armature { transition: none; scale: none !important; }
-  .instrument .armillary .dial-scale { scale: none !important; }
-  .quick-practice::before, .instrument .armillary, .instrument .gaze-path { transform: none !important; }
+  .instrument .armillary .dial-scale, .instrument .dial-stops { scale: none !important; }
+  .quick-practice::before, .instrument .armillary, .instrument .dial-stops, .instrument .gaze-path { transform: none !important; }
 }
 
 /* Small inlaid switches for the light at the heart of the dial. */
