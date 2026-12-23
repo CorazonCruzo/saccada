@@ -35,8 +35,8 @@ function copyAndroidPublic(outDir: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const android = mode === 'android'
-  const atlantis = process.env.VITE_EDITION === 'atlantis' || android
-  const outDir = android ? 'dist-android' : atlantis ? 'sanctum.local' : 'dist'
+  const atlantis = process.env.VITE_EDITION !== 'classic' || android
+  const outDir = android ? 'dist-android' : atlantis ? 'dist' : 'classic.local'
 
   return {
     define: {
@@ -64,8 +64,8 @@ export default defineConfig(({ mode }) => {
           name: 'Saccada — Eye Movement & EMDR-style Practice',
           short_name: 'Saccada',
           description: 'Free, open-source eye movement practice with EMDR-style bilateral stimulation, sound, and haptics',
-          theme_color: '#090b15',
-          background_color: '#090b15',
+          theme_color: '#080e13',
+          background_color: '#080e13',
           display: 'standalone',
           orientation: 'any',
           start_url: '/',

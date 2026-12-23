@@ -2,23 +2,21 @@ import { pickReviewed } from '@/features/safety'
 import type { Locale } from '@/shared/lib/i18n'
 
 const en = {
-  title: 'Practice and research, kept apart',
-  intro: 'We do not know yet whether the movement of the dot matters. Notes show how you tolerate a practice; they cannot prove that it helps. So the app and the research are separate things, on three levels.',
+  title: 'Practice and self-observation',
+  intro: 'We do not know yet whether the movement of the dot itself drives the effect. Personal lab notes help you notice how you tolerate a practice during and after a session — they cannot prove that it helps.',
   levels: [
-    ['Saccada', 'Practices, history and notes work only on your device. The app has no server and sends nothing by itself.'],
-    ['Research by choice', 'You take part only by exporting a file and uploading it to a separate site yourself. The site shows every field before sending and gives you a code that deletes the data. It is not open yet.'],
-    ['Saccada Lab', 'Controlled comparisons will run in a separate app, with a published protocol and an ethics review.'],
+    ['On your device only', 'Practices, history and lab notes stay strictly on this device. Saccada has no server, no accounts, and sends nothing by itself.'],
+    ['Your data, your export', 'You can export your session history and lab notes as JSON at any time from Settings or the EMDR page. Personal text notes are excluded from exports by default unless you choose to include them.'],
   ],
   emdrLink: 'EMDR sets and lab notes',
 }
 
 const ru: typeof en = {
-  title: 'Практика отдельно, исследование отдельно',
-  intro: 'Мы пока не знаем, важно ли само движение точки. Записки показывают, как вы переносите практику, но не доказывают, что она помогает. Поэтому приложение и исследование разделены на три уровня.',
+  title: 'Практика и личные наблюдения',
+  intro: 'Мы пока не знаем, важно ли само движение точки. Личные заметки помогают отследить, как вы переносите практику во время и после сессии, но не доказывают, что она помогает.',
   levels: [
-    ['Saccada', 'Практики, история и записки работают только на вашем устройстве. У приложения нет сервера, и само оно ничего не отправляет.'],
-    ['Исследование по желанию', 'Участвовать можно, только если вы сами экспортируете файл и загрузите его на отдельный сайт. Он покажет каждое поле до отправки и даст код, по которому данные удаляются. Сайт пока не открыт.'],
-    ['Saccada Lab', 'Контролируемые сравнения пойдут в отдельном приложении, по опубликованному протоколу и после этической экспертизы.'],
+    ['Только на вашем устройстве', 'Практики, история и заметки хранятся только на этом устройстве. У Saccada нет сервера, аккаунтов и фоновой отправки данных.'],
+    ['Ваш экспорт в JSON', 'Историю сессий и заметки можно в любой момент выгрузить в JSON из настроек или со страницы EMDR. Личные текстовые заметки не попадают в файл по умолчанию, пока вы сами их не включите.'],
   ],
   emdrLink: 'EMDR-сеты и лабораторные записки',
 }

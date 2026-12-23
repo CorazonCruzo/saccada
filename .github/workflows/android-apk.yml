@@ -43,7 +43,7 @@ jobs:
           npm test
           npm run test:portal
           npm run build
-          VITE_EDITION=atlantis npm run build
+          VITE_EDITION=classic npm run build
 
       - name: Build offline Android web bundle and verify privacy gates
         run: |

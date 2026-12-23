@@ -33,8 +33,8 @@ const page = `<!doctype html>
 <body><div id="root"></div>
 <script type="module">${script.code.replace(/<\/script/gi, '<\\/script')}</script>
 </body></html>`
-const atlantis = process.env.VITE_EDITION === 'atlantis'
-const outputDir = atlantis ? 'sanctum.local' : 'dist'
+const atlantis = process.env.VITE_EDITION !== 'classic'
+const outputDir = atlantis ? 'dist' : 'classic.local'
 await mkdir(outputDir, { recursive: true })
 await writeFile(`${outputDir}/Saccada.html`, page)
 console.log(`Saved ${outputDir}/Saccada.html`)

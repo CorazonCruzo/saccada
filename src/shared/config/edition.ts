@@ -1,5 +1,5 @@
-/** Android builds always ship the Atlantis edition, offline and without camera tracking. */
+/** True in the offline Android Capacitor build — removes camera/MediaPipe eye tracking. */
 export const isAndroidBuild = import.meta.env.MODE === 'android'
 
-/** The established design remains the default web build unless VITE_EDITION=atlantis or Android. */
-export const isAtlantis = import.meta.env.VITE_EDITION === 'atlantis' || isAndroidBuild
+/** Atlantis 3D sanctuary is the default web & Android edition; opt out with VITE_EDITION=classic. */
+export const isAtlantis = import.meta.env.VITE_EDITION !== 'classic' || isAndroidBuild
