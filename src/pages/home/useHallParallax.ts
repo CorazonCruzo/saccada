@@ -3,9 +3,9 @@ import { isLowPowerDevice } from '@/shared/lib/deviceTier'
 
 /**
  * Smoothly drives `--px` and `--py` (-1..1) CSS custom properties on the
- * Atlantis hall section using critically-damped viscous fluid physics
- * (frame-rate independent, zero jitter, calm buoyant head-turn feel as if
- * floating gently in still temple water).
+ * Atlantis hall section using viscous two-stage exponential fluid smoothing
+ * (guaranteed unconditionally stable at any frame rate, silky aquatic glide
+ * with zero selfie-stick twitch and unmistakable look-around responsiveness).
  */
 export function useHallParallax(ref: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
@@ -16,46 +16,42 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
     const host = el.closest<HTMLElement>('.quick-practice') ?? el
     let targetX = 0
     let targetY = 0
-    let posX = 0
-    let posY = 0
-    let velX = 0
-    let velY = 0
+    let midX = 0
+    let midY = 0
+    let curX = 0
+    let curY = 0
     let prevNow = 0
     let raf = 0
 
-    // Critically damped second-order spring (zeta = 1.0): responsive, silky aquatic
-    // inertia — zero frame-1 yank, zero selfie-stick wobble, unmistakable 3D look-around.
-    const omega = 4.6
-
+    // Two-stage cascaded exponential damper = C1-smooth aquatic inertia
+    // (zero velocity jump on frame 1, unconditionally stable at 15..240 Hz!)
     const tick = (now: number) => {
-      const dt = prevNow ? Math.min(0.05, Math.max(0.004, (now - prevNow) / 1000)) : 1 / 60
+      const dt = prevNow ? Math.min(0.12, Math.max(0.004, (now - prevNow) / 1000)) : 1 / 60
       prevNow = now
 
-      const ax = omega * omega * (targetX - posX) - 2 * omega * velX
-      const ay = omega * omega * (targetY - posY) - 2 * omega * velY
-      velX += ax * dt
-      velY += ay * dt
-      posX += velX * dt
-      posY += velY * dt
+      const k1 = 1 - Math.exp(-dt * 6.5)
+      const k2 = 1 - Math.exp(-dt * 4.8)
+      midX += (targetX - midX) * k1
+      midY += (targetY - midY) * k1
+      curX += (midX - curX) * k2
+      curY += (midY - curY) * k2
 
-      host.style.setProperty('--px', posX.toFixed(4))
-      host.style.setProperty('--py', posY.toFixed(4))
+      host.style.setProperty('--px', curX.toFixed(4))
+      host.style.setProperty('--py', curY.toFixed(4))
 
       const moving =
-        Math.abs(targetX - posX) > 0.0008 ||
-        Math.abs(targetY - posY) > 0.0008 ||
-        Math.abs(velX) > 0.001 ||
-        Math.abs(velY) > 0.001
+        Math.abs(targetX - curX) > 0.0008 ||
+        Math.abs(targetY - curY) > 0.0008 ||
+        Math.abs(midX - curX) > 0.0008 ||
+        Math.abs(midY - curY) > 0.0008
 
       if (moving) {
         raf = requestAnimationFrame(tick)
       } else {
-        posX = targetX
-        posY = targetY
-        velX = 0
-        velY = 0
-        host.style.setProperty('--px', posX.toFixed(4))
-        host.style.setProperty('--py', posY.toFixed(4))
+        midX = curX = targetX
+        midY = curY = targetY
+        host.style.setProperty('--px', curX.toFixed(4))
+        host.style.setProperty('--py', curY.toFixed(4))
         prevNow = 0
         raf = 0
       }
@@ -68,16 +64,23 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
       }
     }
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
+    const updateFromClient = (clientX: number, clientY: number) => {
       const w = window.innerWidth || 1
       const h = window.innerHeight || 1
-      const rawX = (e.clientX / w) * 2 - 1
-      const rawY = (e.clientY / h) * 2 - 1
-      // Soft S-curve gaze compression; wide calm horizontal look-around, gentle vertical pitch
-      targetX = Math.tanh(rawX * 1.05)
-      targetY = Math.tanh(rawY * 0.7) * 0.48
+      const rawX = (clientX / w) * 2 - 1
+      const rawY = (clientY / h) * 2 - 1
+      targetX = Math.tanh(rawX * 1.15)
+      targetY = Math.tanh(rawY * 0.75) * 0.5
       schedule()
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      updateFromClient(e.clientX, e.clientY)
+    }
+
+    const onMouseMove = (e: MouseEvent) => {
+      updateFromClient(e.clientX, e.clientY)
     }
 
     const onPointerLeave = () => {
@@ -88,18 +91,20 @@ export function useHallParallax(ref: RefObject<HTMLElement | null>, active: bool
 
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma == null || e.beta == null) return
-      targetX = Math.tanh((e.gamma / 34) * 0.85)
-      targetY = Math.tanh(((e.beta - 45) / 38) * 0.6) * 0.35
+      targetX = Math.tanh((e.gamma / 32) * 0.95)
+      targetY = Math.tanh(((e.beta - 45) / 36) * 0.6) * 0.38
       schedule()
     }
 
     window.addEventListener('pointermove', onPointerMove, { passive: true })
+    window.addEventListener('mousemove', onMouseMove, { passive: true })
     document.addEventListener('pointerleave', onPointerLeave, { passive: true })
     window.addEventListener('deviceorientation', onOrientation, { passive: true })
 
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('mousemove', onMouseMove)
       document.removeEventListener('pointerleave', onPointerLeave)
       window.removeEventListener('deviceorientation', onOrientation)
       host.style.removeProperty('--px')
